@@ -14,3 +14,7 @@ AuthKey_*.p8
 
 # 公证回执
 notary-*.json
+
+# Python 缓存
+__pycache__/
+*.pyc
