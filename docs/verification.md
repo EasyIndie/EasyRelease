@@ -23,7 +23,14 @@
 | `apple-upload` dry-run / manifest | `scripts/local-selftest.sh` + CI selftest | 本地 2026-12-26 | — | ✅（未真实上传） |
 | Apple 预签名 / `apple-pkg` / `apple-ios-export` / `apple-profiles` dry-run | `scripts/local-selftest.sh`（27 项） | 本地 2026-12-26 | — | ✅（未真实 ASC/签名上传） |
 | `store-readiness` 离线校验 | `scripts/local-selftest-store.sh`（4 项） | 本地 2026-12-26 | — | ✅ |
-| `play-version` / `apple-store` | 语法/编译通过 | — | — | ⚠️ 未跑真实商店 API |
+| `play-version` 真实只读查询 | EasyNet `store-readiness.yml` | [52009036671](https://github.com/EasyIndie/EasyNet/actions/runs/52009036671)（1306 exists=true） | — | ✅ |
+| `apple-store` readiness 真实只读查询 | EasyNet `store-readiness.yml` | [52009036671](https://github.com/EasyIndie/EasyNet/actions/runs/52009036671)（IOS/MAC_OS 0.13.6 无缺项） | — | ✅ |
+| `apple-profiles` 真实复用 | EasyNet `apple-profiles.yml` | [52009108957](https://github.com/EasyIndie/EasyNet/actions/runs/52009108957)（6 profiles reused） | — | ✅ |
+| `apple-upload` `.ipa` 真实上传 | EasyNet `ios-release.yml` | [52010410700](https://github.com/EasyIndie/EasyNet/actions/runs/52010410700)（0.13.6 build 29） | — | ✅ ASC build `a4d6b4ef-...` VALID |
+| `apple-upload` `.pkg` 真实上传 | EasyNet `macos-appstore.yml` | [52012402439](https://github.com/EasyIndie/EasyNet/actions/runs/52012402439)（0.13.6 build 30） | — | ✅ ASC build `5075dd25-...` VALID |
+| `apple-ios-export` 真实导出 | EasyNet `ios-release.yml` | [52010410700](https://github.com/EasyIndie/EasyNet/actions/runs/52010410700) | — | ✅ EXPORT SUCCEEDED |
+| `apple` / `apple-pkg` 真实公证与 PKG | EasyNet `macos-release.yml` | [52018693396](https://github.com/EasyIndie/EasyNet/actions/runs/52018693396) | app `657d6ad7-91db-4581-ae19-b9ca0e81e7e2` / pkg `a21d06fe-ee3a-4e28-8c0d-92fcf508b244` | ✅ Accepted / Gatekeeper |
+| Android 双证书校验真实构建 | EasyNet `android-release.yml` | [52009231594](https://github.com/EasyIndie/EasyNet/actions/runs/52009231594) / [52009831483](https://github.com/EasyIndie/EasyNet/actions/runs/52009831483) | — | ✅ APK/AAB 指纹分别匹配 |
 
 ## 2. 关键细节
 
