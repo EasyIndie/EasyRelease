@@ -133,6 +133,19 @@ manifest 文件名固定为 `apple-upload-manifest.json`，包含 `schema`、`pl
 `type: "upload"`、`artifact`、`artifact_kind`、`upload_platform`、`dry_run`、`validated`、
 `uploaded`、`sha256`、`toolchain`、`created_at`。
 
+## 4d. 商店检查专属 action
+
+- `play-version`（`docs/store.md`）：输入 `package_name`、`version_code`、
+  `service_account_json`、`output_dir`、`debug`；输出 `exists`、`manifest_path`。
+  只读查询,不创建 edit、不提交/发布。
+- `apple-store`（`docs/store.md`）：输入 `mode`（`builds` / `readiness`）、`bundle_id`、
+  可选 `version`、`platforms`、`require_platforms`、`asc_key_id`、`asc_issuer_id`、
+  `asc_key_p8`、`output_dir`、`debug`；输出 `manifest_path`、`ok`。只读,不打印审核联系人值。
+- `store-readiness`（`docs/store.md`）：输入 `play_dir` / `apple_dir`（至少一个）、
+  `locales`、`min/max_play_screenshots`、`play_screenshot_size`、
+  `min/max_apple_screenshots`、`apple_required_files`、`output_dir`、`debug`；输出
+  `manifest_path`、`ok`、`error_count`、`warning_count`。不联网、不上传。
+
 ## 5. 输出
 
 | 输出 | 说明 |
@@ -291,9 +304,11 @@ composite action 不能提升权限,只能使用调用方授予的上限。
 | `apple-v0.x` | 27.0 | 26+/27 | 与 EasyApple 当前环境对齐;2026-10-24 快照 |
 | `apple-v0.7.0` | 27.0 | 26+/27 | 新增 `apple-upload`;2026-12-26 快照 |
 | `apple-v0.8.0` | 27.0 | 26+/27 | 预签名/多证书/系统扩展 + `apple-pkg` / `apple-profiles` / `apple-ios-export`;本地自测 27 项 |
+| `apple-v0.9.0` | 27.0 | 26+/27 | 只读 `apple-store` / 离线 `store-readiness`;2026-12-26 快照 |
 
 | EasyRelease | build-tools | JDK | 备注 |
 |---|---|---|---|
 | `android-v0.1.0` | 36.0.0 | 17 | 只校验;本地自测 21 项通过(WSL2);2026-11-20 快照 |
 | `android-v0.2.0` | 36.0.0 | 17 | 增加 `mode=sign`;自测 29 项 |
 | `android-v0.4.0` | 36.0.0 | 17 | 双渠道证书分别锁指纹;自测 33 项 |
+| `android-v0.5.0` | 36.0.0 | 17 | 只读 `play-version` / 离线 `store-readiness` |

@@ -40,12 +40,12 @@ jobs:
             echo "shellcheck 未安装,跳过"
           fi
       - name: Python 语法
-        run: python3 -m py_compile apple-profiles/scripts/*.py
+        run: python3 -m py_compile lib/*.py apple-profiles/scripts/*.py apple-store/scripts/*.py store-readiness/scripts/*.py
       - name: action 元数据
         run: |
           python3 - <<'PY'
           import yaml
-          for p in ("apple/action.yml", "android/action.yml", "apple-upload/action.yml", "apple-pkg/action.yml", "apple-profiles/action.yml", "apple-ios-export/action.yml"):
+          for p in ("apple/action.yml", "android/action.yml", "apple-upload/action.yml", "apple-pkg/action.yml", "apple-profiles/action.yml", "apple-ios-export/action.yml", "apple-store/action.yml", "play-version/action.yml", "store-readiness/action.yml"):
               d = yaml.safe_load(open(p))
               assert d["runs"]["using"] == "composite", p
               print(p, "inputs:", len(d.get("inputs", {})), "outputs:", len(d.get("outputs", {})))
@@ -250,6 +250,14 @@ jobs:
           set -euo pipefail
           test "${{ steps.profiles.outputs.count }}" = "1"
           python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); assert m["status"]=="dry-run", m' "${{ steps.profiles.outputs.manifest_path }}"
+
+  store-tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Offline store readiness selftest
+        run: bash scripts/local-selftest-store.sh
 
   # Android 侧不需要真机,也不需要发布证书:fixture 用临时 keystore 现场签。
   android:

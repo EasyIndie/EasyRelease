@@ -1,0 +1,85 @@
+name: EasyRelease Store Readiness
+description: 离线校验 fastlane 风格商店文案与图片(Play / Apple),不联网、不上传、不修改商店
+author: EasyIndie
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  play_dir:
+    description: "Play fastlane metadata 根目录;每个 locale 子目录含 title.txt/short_description.txt/full_description.txt/images/phoneScreenshots"
+    required: false
+    default: ""
+  apple_dir:
+    description: "Apple metadata 根目录;每个 locale 子目录含 name.txt 等与 screenshots/"
+    required: false
+    default: ""
+  locales:
+    description: "可选:逗号分隔的 locale;留空自动发现子目录"
+    required: false
+    default: ""
+  min_play_screenshots:
+    description: "Play 每语言最少手机截图数"
+    required: false
+    default: "4"
+  max_play_screenshots:
+    description: "Play 每语言最多手机截图数"
+    required: false
+    default: "8"
+  play_screenshot_size:
+    description: "可选:Play 手机截图固定尺寸,如 1080x2400;留空只校验 PNG"
+    required: false
+    default: ""
+  min_apple_screenshots:
+    description: "Apple 每语言最少截图数"
+    required: false
+    default: "0"
+  max_apple_screenshots:
+    description: "Apple 每语言最多截图数"
+    required: false
+    default: "10"
+  apple_required_files:
+    description: "Apple 每语言必需文本文件名(不含 .txt),逗号分隔"
+    required: false
+    default: "name,description,keywords,support_url"
+  output_dir:
+    description: "manifest 输出目录;默认 $GITHUB_WORKSPACE/easyrelease"
+    required: false
+    default: ""
+  debug:
+    description: 输出调试信息
+    required: false
+    default: "false"
+
+outputs:
+  manifest_path:
+    description: store-readiness-manifest.json 路径
+    value: ${{ steps.check.outputs.manifest_path }}
+  ok:
+    description: 是否全部通过(true/false)
+    value: ${{ steps.check.outputs.ok }}
+  error_count:
+    description: 错误数量
+    value: ${{ steps.check.outputs.error_count }}
+  warning_count:
+    description: 警告数量
+    value: ${{ steps.check.outputs.warning_count }}
+
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        EASYRELEASE_PLAY_DIR: ${{ inputs.play_dir }}
+        EASYRELEASE_APPLE_DIR: ${{ inputs.apple_dir }}
+        EASYRELEASE_LOCALES: ${{ inputs.locales }}
+        EASYRELEASE_MIN_PLAY_SHOTS: ${{ inputs.min_play_screenshots }}
+        EASYRELEASE_MAX_PLAY_SHOTS: ${{ inputs.max_play_screenshots }}
+        EASYRELEASE_PLAY_SHOT_SIZE: ${{ inputs.play_screenshot_size }}
+        EASYRELEASE_MIN_APPLE_SHOTS: ${{ inputs.min_apple_screenshots }}
+        EASYRELEASE_MAX_APPLE_SHOTS: ${{ inputs.max_apple_screenshots }}
+        EASYRELEASE_APPLE_REQUIRED: ${{ inputs.apple_required_files }}
+        EASYRELEASE_OUTPUT_DIR: ${{ inputs.output_dir }}
+        EASYRELEASE_DEBUG: ${{ inputs.debug }}
+      run: python3 "$GITHUB_ACTION_PATH/scripts/readiness.py"

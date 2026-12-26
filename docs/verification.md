@@ -22,6 +22,8 @@
 | Android 双渠道证书分别锁指纹 | `scripts/local-selftest-android.sh`（33 项） | 本地 2026-12-26 | — | ✅ |
 | `apple-upload` dry-run / manifest | `scripts/local-selftest.sh` + CI selftest | 本地 2026-12-26 | — | ✅（未真实上传） |
 | Apple 预签名 / `apple-pkg` / `apple-ios-export` / `apple-profiles` dry-run | `scripts/local-selftest.sh`（27 项） | 本地 2026-12-26 | — | ✅（未真实 ASC/签名上传） |
+| `store-readiness` 离线校验 | `scripts/local-selftest-store.sh`（4 项） | 本地 2026-12-26 | — | ✅ |
+| `play-version` / `apple-store` | 语法/编译通过 | — | — | ⚠️ 未跑真实商店 API |
 
 ## 2. 关键细节
 

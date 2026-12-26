@@ -1,0 +1,69 @@
+name: EasyRelease Apple Store
+description: 只读查询 App Store Connect 构建列表或检查 PREPARE_FOR_SUBMISSION 草稿缺项
+author: EasyIndie
+branding:
+  icon: search
+  color: blue
+
+inputs:
+  mode:
+    description: "builds 或 readiness"
+    required: true
+  bundle_id:
+    description: App 的 bundle identifier
+    required: true
+  version:
+    description: "可选:readiness 只检查指定版本字符串"
+    required: false
+    default: ""
+  platforms:
+    description: "逗号分隔的平台,如 IOS,MAC_OS"
+    required: false
+    default: IOS,MAC_OS
+  require_platforms:
+    description: "readiness 是否要求每个指定平台都有 PREPARE_FOR_SUBMISSION 版本"
+    required: false
+    default: "true"
+  asc_key_id:
+    description: App Store Connect API Key ID
+    required: true
+  asc_issuer_id:
+    description: App Store Connect Issuer ID
+    required: true
+  asc_key_p8:
+    description: App Store Connect API 私钥(.p8),支持 PEM 或 base64
+    required: true
+  output_dir:
+    description: "manifest 输出目录;默认 $GITHUB_WORKSPACE/easyrelease"
+    required: false
+    default: ""
+  debug:
+    description: 输出调试信息(不打印密钥或审核联系人)
+    required: false
+    default: "false"
+
+outputs:
+  manifest_path:
+    description: apple-store-manifest.json 路径
+    value: ${{ steps.store.outputs.manifest_path }}
+  ok:
+    description: 查询/检查是否通过(true/false)
+    value: ${{ steps.store.outputs.ok }}
+
+runs:
+  using: composite
+  steps:
+    - id: store
+      shell: bash
+      env:
+        EASYRELEASE_STORE_MODE: ${{ inputs.mode }}
+        EASYRELEASE_BUNDLE_ID: ${{ inputs.bundle_id }}
+        EASYRELEASE_VERSION: ${{ inputs.version }}
+        EASYRELEASE_PLATFORMS: ${{ inputs.platforms }}
+        EASYRELEASE_REQUIRE_PLATFORMS: ${{ inputs.require_platforms }}
+        EASYRELEASE_ASC_KEY_ID: ${{ inputs.asc_key_id }}
+        EASYRELEASE_ASC_ISSUER_ID: ${{ inputs.asc_issuer_id }}
+        EASYRELEASE_ASC_KEY_P8: ${{ inputs.asc_key_p8 }}
+        EASYRELEASE_OUTPUT_DIR: ${{ inputs.output_dir }}
+        EASYRELEASE_DEBUG: ${{ inputs.debug }}
+      run: python3 "$GITHUB_ACTION_PATH/scripts/store.py"
