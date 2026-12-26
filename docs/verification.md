@@ -19,6 +19,8 @@
 | Apple ID + App 专用密码 | `verify-apple-id.yml` | [40101281656](https://github.com/EasyIndie/EasyApple/actions/runs/40101281656) | `cff3b8b8-02db-438b-ba05-c9446c9f9ad8` | ✅ |
 | `.pkg` + Developer ID Installer | `verify-pkg.yml` | [40105139059](https://github.com/EasyIndie/EasyApple/actions/runs/40105139059) | `aa154aa3-e359-41f0-b5c8-240317b87d76` | ✅ |
 | 证书到期检查 | `credential-health.yml` | [40107660113](https://github.com/EasyIndie/EasyRelease/actions/runs/40107660113) | — | ✅ |
+| Android 双渠道证书分别锁指纹 | `scripts/local-selftest-android.sh`（33 项） | 本地 2026-12-26 | — | ✅ |
+| `apple-upload` dry-run / manifest | `scripts/local-selftest.sh` + CI selftest | 本地 2026-12-26 | — | ✅（未真实上传） |
 
 ## 2. 关键细节
 
@@ -97,5 +99,6 @@ gh workflow run credential-health.yml -R EasyIndie/EasyRelease
 ## 4. 未覆盖
 
 - 真实 tag 触发的 `gh release create`
-- `.pkg` 的 ad-hoc 模式(设计上不支持;`.pkg` 必须用 Installer 证书)
-- Android(尚未实现)
+- `.pkg` 的 ad-hoc 模式（设计上不支持；`.pkg` 必须用 Installer 证书）
+- `apple-upload` 真实调用 `altool --validate-app` / `--upload-app`（需要 Apple 凭据与服务）
+- Android 真实发布流水线（由消费方仓库的真发版流程覆盖）

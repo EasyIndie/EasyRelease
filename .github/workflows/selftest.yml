@@ -31,11 +31,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: bash 语法
-        run: bash -n lib/common.sh apple/scripts/*.sh android/scripts/*.sh scripts/*.sh
+        run: bash -n lib/common.sh apple/scripts/*.sh android/scripts/*.sh apple-upload/scripts/*.sh scripts/*.sh
       - name: shellcheck(可选)
         run: |
           if command -v shellcheck >/dev/null 2>&1; then
-            shellcheck -x lib/common.sh apple/scripts/*.sh android/scripts/*.sh scripts/*.sh
+            shellcheck -x lib/common.sh apple/scripts/*.sh android/scripts/*.sh apple-upload/scripts/*.sh scripts/*.sh
           else
             echo "shellcheck 未安装,跳过"
           fi
@@ -43,7 +43,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import yaml
-          for p in ("apple/action.yml", "android/action.yml"):
+          for p in ("apple/action.yml", "android/action.yml", "apple-upload/action.yml"):
               d = yaml.safe_load(open(p))
               assert d["runs"]["using"] == "composite", p
               print(p, "inputs:", len(d.get("inputs", {})), "outputs:", len(d.get("outputs", {})))
@@ -151,6 +151,30 @@ jobs:
 
       - name: 断言组合错误
         run: test "${{ steps.bad_combo.outcome }}" = "failure"
+
+      - name: 造一个假 IPA 供 apple-upload dry-run
+        run: |
+          set -euo pipefail
+          cp /bin/echo "$RUNNER_TEMP/Hello.ipa"
+
+      - name: apple-upload dry-run
+        id: upload
+        uses: ./apple-upload
+        with:
+          artifact: ${{ runner.temp }}/Hello.ipa
+          asc_key_id: dummy
+          asc_issuer_id: dummy
+          asc_key_p8: dummy
+          output_dir: ${{ runner.temp }}/apple-upload-dry
+          dry_run: "true"
+
+      - name: 断言 apple-upload dry-run
+        run: |
+          set -euo pipefail
+          test "${{ steps.upload.outputs.uploaded }}" = "false"
+          test "${{ steps.upload.outputs.platform }}" = "ios"
+          plutil -extract dry_run raw -o - "${{ steps.upload.outputs.manifest_path }}" | grep -qx true
+          plutil -extract artifact_kind raw -o - "${{ steps.upload.outputs.manifest_path }}" | grep -qx ipa
 
   # Android 侧不需要真机,也不需要发布证书:fixture 用临时 keystore 现场签。
   android:

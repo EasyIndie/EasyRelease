@@ -78,6 +78,8 @@ manifest 会记录 `container=zip`、`inner_artifact`、`inner_kind`。
 | `expected_package` | 期望的 applicationId | 建议填 |
 | `expected_version_name` / `expected_version_code` | 期望版本 | 建议填 |
 | `expected_sha256` | 签名证书 SHA-256,逗号分隔可多个 | 建议填(锁死密钥) |
+| `expected_apk_sha256` | APK 专用签名证书 SHA-256;留空回退 `expected_sha256` | 双渠道签名时锁死应用签名密钥 |
+| `expected_aab_sha256` | AAB 专用签名证书 SHA-256;留空回退 `expected_sha256` | Play 上传密钥与应用签名密钥不同时使用 |
 | `forbidden_strings` | 产物里不允许出现的字符串(如 debug 钩子的广播 action) | 按需 |
 | `require_abis` | 必须包含的 ABI,默认 `arm64-v8a` | 按需 |
 | `min_target_sdk` | targetSdk 下限 | 按需(Play / 国内商店门槛由调用方决定) |
@@ -94,6 +96,26 @@ reusable workflow 额外接受:`build_command`(构建命令,留空表示产物�
 
 `keystore.properties` 的 `storeFile` 写**相对 properties 文件的路径**,
 这样同一份配置在本机与 CI 都能用。
+
+## 4c. Apple 上传专属输入（`apple-upload` action）
+
+> 只处理已经签好名的 `.ipa` / `.pkg`，不构建、不签名、不公证。说明见 [upload.md](upload.md)。
+
+| 输入 | 用途 | 何时必填 |
+|---|---|---|
+| `artifact` | `.ipa` 或 `.pkg` 路径 | 必填 |
+| `platform` | `auto` / `ios` / `osx`；`auto` 按扩展名推导 | 否，默认 `auto` |
+| `asc_key_id` / `asc_issuer_id` / `asc_key_p8` | App Store Connect API Key；p8 支持 PEM 或 base64 | 非 `dry_run` 时必填 |
+| `validate` | 上传前执行 `altool --validate-app` | 否，默认 `true` |
+| `upload` | 是否执行 `altool --upload-app`；`false` 表示只验证 | 否，默认 `true` |
+| `dry_run` | 只校验输入并产出 manifest，不调用 Apple 服务 | 否，默认 `false` |
+| `output_dir` | manifest 输出目录；默认 `$GITHUB_WORKSPACE/easyrelease` | 否 |
+| `debug` | 打印环境信息，不打印密钥 | 否，默认 `false` |
+
+输出：`artifact`、`platform`、`validated`、`uploaded`、`manifest_path`。
+manifest 文件名固定为 `apple-upload-manifest.json`，包含 `schema`、`platform: "apple"`、
+`type: "upload"`、`artifact`、`artifact_kind`、`upload_platform`、`dry_run`、`validated`、
+`uploaded`、`sha256`、`toolchain`、`created_at`。
 
 ## 5. 输出
 

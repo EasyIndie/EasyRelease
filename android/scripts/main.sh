@@ -30,6 +30,8 @@ EXPECTED_PACKAGE="${EASYRELEASE_EXPECTED_PACKAGE:-}"
 EXPECTED_VERSION_NAME="${EASYRELEASE_EXPECTED_VERSION_NAME:-}"
 EXPECTED_VERSION_CODE="${EASYRELEASE_EXPECTED_VERSION_CODE:-}"
 EXPECTED_SHA256="${EASYRELEASE_EXPECTED_SHA256:-}"
+EXPECTED_APK_SHA256="${EASYRELEASE_EXPECTED_APK_SHA256:-$EXPECTED_SHA256}"
+EXPECTED_AAB_SHA256="${EASYRELEASE_EXPECTED_AAB_SHA256:-$EXPECTED_SHA256}"
 FORBIDDEN_STRINGS="${EASYRELEASE_FORBIDDEN_STRINGS:-}"
 REQUIRE_ABIS="${EASYRELEASE_REQUIRE_ABIS-arm64-v8a}"
 MIN_TARGET_SDK="${EASYRELEASE_MIN_TARGET_SDK:-}"
@@ -70,6 +72,8 @@ printf '  mode         : %s\n' "$MODE"
 printf '  expect pkg   : %s\n' "${EXPECTED_PACKAGE:-—}"
 printf '  expect ver   : %s\n' "${EXPECTED_VERSION_NAME:-—}"
 printf '  expect code  : %s\n' "${EXPECTED_VERSION_CODE:-—}"
+printf '  expect apk   : %s\n' "${EXPECTED_APK_SHA256:-—}"
+printf '  expect aab   : %s\n' "${EXPECTED_AAB_SHA256:-—}"
 printf '  require abis : %s\n' "${REQUIRE_ABIS:-—}"
 printf '  min target   : %s\n' "${MIN_TARGET_SDK:-—}"
 printf '  forbid       : %s\n' "${FORBIDDEN_STRINGS:-—}"
@@ -105,13 +109,13 @@ fi
 note "校验"
 if [ -n "$APK" ]; then
   _ar_check_apk "$APK" "$EXPECTED_PACKAGE" "$EXPECTED_VERSION_NAME" "$EXPECTED_VERSION_CODE" \
-    "$EXPECTED_SHA256" "$FORBIDDEN_STRINGS" "$REQUIRE_ABIS" "$MIN_TARGET_SDK" "$WORK"
+    "$EXPECTED_APK_SHA256" "$FORBIDDEN_STRINGS" "$REQUIRE_ABIS" "$MIN_TARGET_SDK" "$WORK"
 else
   # 只给 AAB 时,包名/版本仍从 APK 拿不到,记录为空即可。
   warn "没有 apk,跳过 APK 相关校验(版本 / 签名指纹 / ABI 检查依赖 APK)"
 fi
 if [ -n "$AAB" ]; then
-  _ar_check_aab "$AAB" "$REQUIRE_ABIS" "$FORBIDDEN_STRINGS" "$WORK" "$EXPECTED_SHA256"
+  _ar_check_aab "$AAB" "$REQUIRE_ABIS" "$FORBIDDEN_STRINGS" "$WORK" "$EXPECTED_AAB_SHA256"
 fi
 end_note
 
