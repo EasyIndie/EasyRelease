@@ -165,6 +165,7 @@ jobs:
           asc_key_id: dummy
           asc_issuer_id: dummy
           asc_key_p8: dummy
+          output_dir: ${{ runner.temp }}/apple-upload-dry
           dry_run: "true"
 
       - name: 断言 apple-upload dry-run
