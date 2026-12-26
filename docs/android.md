@@ -170,7 +170,7 @@ ANDROID_HOME=/opt/android-sdk bash scripts/local-selftest-android.sh
 用 `keytool` 现生成临时 keystore,用 `aapt2` 现造 fixture APK / AAB,
 覆盖正例、禁词命中、指纹不符、debuggable、缺 ABI、版本不符、dry-run、
 密钥还原与各条失败路径。2026-11-20 在本机(WSL2 / build-tools 36.0.0 / JDK 17)
-**21 项全通过**。
+**33 项全通过**。
 
 ## 7. 输入对照(与 Apple 侧)
 

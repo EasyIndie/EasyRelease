@@ -20,7 +20,7 @@ Apple(以及后续 Android)发布通用能力的**独立仓库**。业务项目�
 | API Key / Apple ID + 专用密码 | ✅ |
 | reusable workflow / `secrets: inherit` | ✅ |
 | `release.yml` dry-run | ✅ |
-| **Android 校验**(APK/AAB:包名 / 版本 / 签名指纹 / ABI / Bundle 结构) | ✅ 21 项自测 |
+| **Android 校验**(APK/AAB:包名 / 版本 / 签名指纹 / ABI / Bundle 结构) | ✅ 33 项自测 |
 | Android `mode=sign`(构建产物未签名时补签:`zipalign` + `apksigner` / `jarsigner`) | ✅ |
 | Android 双渠道签名分别锁指纹(`expected_apk_sha256` / `expected_aab_sha256`) | ✅ |
 | Apple `.ipa` / `.pkg` 校验并上传 App Store Connect(`apple-upload` action) | ✅ |
@@ -109,7 +109,7 @@ ANDROID_HOME=/opt/android-sdk bash scripts/local-selftest-android.sh
 
 用 `keytool` 现生成临时 keystore、用 `aapt2` 现造 fixture APK / AAB,覆盖正例、
 禁词、指纹不符、debuggable、缺 ABI、dry-run、密钥还原与失败路径。
-**21 项全通过**(WSL2 / build-tools 36.0.0 / JDK 17)。
+**33 项全通过**(build-tools 36.0.0 / JDK 17;2026-12-26)。
 
 ## 目录
 
@@ -147,10 +147,12 @@ docs/
 | `apple-v0.6.2` | `release: true` 时自动打包:`.app` → zip、`.zip` 直传、`.dmg`/`.pkg` 原生 |
 | `apple-v0.6.3` | 签名身份查找支持 `Developer ID Installer`(`.pkg`) |
 | `apple-v0.6.4` | 修复 `.pkg` 的 `productsign` 无头卡住;`.pkg` 真链路验证通过 |
+| `apple-v0.7.0` | 新增 `apple-upload`(IPA/PKG 校验与上传 App Store Connect)与平台规则快照 |
 | `apple-v0` | 浮动别名,只用于试用 |
 | `android-v0.1.0` | Android 首个版本:**只校验不签名**(APK/AAB + manifest) |
 | `android-v0.2.0` | 增加 `mode=sign`:未签名产物现场补签(zipalign + apksigner / jarsigner) |
 | `android-v0.3.0` | 跨平台调用扩展点:`EASYRELEASE_PATH_HELPER` / 工具路径预置(供 Windows 上的调用方) |
+| `android-v0.4.0` | 双渠道签名分别锁指纹:`expected_apk_sha256` / `expected_aab_sha256` |
 | `android-v0` | 浮动别名,只用于试用 |
 
 生产建议 pin 精确 tag 或 commit SHA,不要 `@main`。

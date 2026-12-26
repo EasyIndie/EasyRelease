@@ -272,8 +272,10 @@ composite action 不能提升权限,只能使用调用方授予的上限。
 | EasyRelease | Xcode | macOS | 备注 |
 |---|---|---|---|
 | `apple-v0.x` | 27.0 | 26+/27 | 与 EasyApple 当前环境对齐;2026-10-24 快照 |
+| `apple-v0.7.0` | 27.0 | 26+/27 | 新增 `apple-upload`;2026-12-26 快照 |
 
 | EasyRelease | build-tools | JDK | 备注 |
 |---|---|---|---|
 | `android-v0.1.0` | 36.0.0 | 17 | 只校验;本地自测 21 项通过(WSL2);2026-11-20 快照 |
 | `android-v0.2.0` | 36.0.0 | 17 | 增加 `mode=sign`;自测 29 项 |
+| `android-v0.4.0` | 36.0.0 | 17 | 双渠道证书分别锁指纹;自测 33 项 |
