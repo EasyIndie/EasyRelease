@@ -81,7 +81,10 @@ easyrelease_find_identity() {
   fi
 
   [ -n "$identity" ] || die "未找到 $label 证书(team_id=${team_id:-未指定})"
-  [ -n "$team_id" ] || warn "未指定 team_id,使用找到的第一个 $label 身份"
+  if [ -z "$team_id" ]; then
+    # 函数通过 stdout 返回 identity;warning 必须走 stderr,否则会被调用方拼进签名身份。
+    warn "未指定 team_id,使用找到的第一个 $label 身份" >&2
+  fi
   printf '%s' "$identity"
 }
 
