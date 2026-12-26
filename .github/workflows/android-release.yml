@@ -57,6 +57,21 @@ on:
         type: string
         required: false
         default: ""
+      expected_apk_sha256:
+        description: "APK 期望签名证书 SHA-256(可多个逗号分隔);留空不校验或回退 expected_sha256"
+        type: string
+        required: false
+        default: ""
+      expected_aab_sha256:
+        description: "AAB 期望签名证书 SHA-256(可多个逗号分隔);留空不校验或回退 expected_sha256"
+        type: string
+        required: false
+        default: ""
+      expected_sha256:
+        description: "通用签名证书 SHA-256(可多个逗号分隔);未单独指定 APK/AAB 时生效"
+        type: string
+        required: false
+        default: ""
       tag_prefix:
         description: "从 GITHUB_REF_NAME 里剥掉的 tag 前缀,例如 android-v"
         type: string
@@ -271,6 +286,9 @@ jobs:
           expected_package: ${{ inputs.package_name }}
           expected_version_name: ${{ steps.meta.outputs.version }}
           expected_version_code: ${{ inputs.version_code }}
+          expected_sha256: ${{ inputs.expected_sha256 }}
+          expected_apk_sha256: ${{ inputs.expected_apk_sha256 }}
+          expected_aab_sha256: ${{ inputs.expected_aab_sha256 }}
           forbidden_strings: ${{ inputs.forbidden_strings }}
           require_abis: ${{ inputs.require_abis }}
           min_target_sdk: ${{ inputs.min_target_sdk }}

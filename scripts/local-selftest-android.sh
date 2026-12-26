@@ -118,6 +118,29 @@ PY
   -keypass "$KEY_PASS" -sigalg SHA256withRSA -digestalg SHA-256 "$AAB" fixture >/dev/null 2>&1
 ok "fixture AAB 已生成并签名"
 
+# 第二把 key + 第二个 AAB:模拟「APK 应用签名密钥」与「Play upload key」不同。
+KS2="$TMP/fixture-upload.jks"
+STORE_PASS2=fixture-upload-store
+"$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KS2" -storepass "$STORE_PASS2" \
+  -keypass "$STORE_PASS2" -alias upload -keyalg RSA -keysize 2048 -validity 30 \
+  -dname "CN=EasyRelease Upload Fixture" >/dev/null 2>&1
+AAB2="$TMP/fixture-upload.aab"
+python3 - "$AAB2" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as z:
+    z.writestr("BundleConfig.pb", b"fixture")
+    z.writestr("base/manifest/AndroidManifest.xml", b"fixture")
+    z.writestr("base/dex/classes.dex", b"FIXTURE_DEX_PAYLOAD")
+    z.writestr("base/lib/arm64-v8a/libfixture.so", b"fake")
+PY
+"$EASYRELEASE_TOOL_JARSIGNER" -keystore "$KS2" -storepass "$STORE_PASS2" \
+  -keypass "$STORE_PASS2" -sigalg SHA256withRSA -digestalg SHA-256 "$AAB2" upload >/dev/null 2>&1
+FINGERPRINT2="$("$EASYRELEASE_TOOL_KEYTOOL" -printcert -jarfile "$AAB2" 2>/dev/null \
+  | awk -F': ' '/SHA256:/ { print $2; exit }' | tr -d ':' | tr 'A-F' 'a-f')"
+[ -n "$FINGERPRINT2" ] && [ "$FINGERPRINT2" != "$FINGERPRINT" ] \
+  && ok "fixture upload key 指纹与 APK 不同:${FINGERPRINT2:0:16}…" \
+  || bad "取不到独立的 upload key 指纹"
+
 # ---- 跑 action ------------------------------------------------------------
 run_action() { # $1=输出文件,其余为 EASYRELEASE_* 赋值
   local out="$1"
@@ -172,6 +195,33 @@ echo "== 指纹不符 =="
 expect_fail "指纹不符" "$TMP/fp.txt" \
   EASYRELEASE_APK="$APK" \
   EASYRELEASE_EXPECTED_SHA256=0000000000000000000000000000000000000000000000000000000000000000
+
+echo "== 双证书:APK 与 AAB 分别锁指纹 =="
+OUT_DUAL="$TMP/dual-ok.txt"
+if run_action "$OUT_DUAL" \
+  EASYRELEASE_APK="$APK" EASYRELEASE_AAB="$AAB2" \
+  EASYRELEASE_EXPECTED_APK_SHA256="$FINGERPRINT" \
+  EASYRELEASE_EXPECTED_AAB_SHA256="$FINGERPRINT2" >/dev/null; then
+  ok "APK 用应用签名证书、AAB 用 upload key 通过"
+else
+  bad "双证书正例执行失败"
+fi
+if run_action "$TMP/dual-bad-aab.txt" \
+  EASYRELEASE_APK="$APK" EASYRELEASE_AAB="$AAB2" \
+  EASYRELEASE_EXPECTED_APK_SHA256="$FINGERPRINT" \
+  EASYRELEASE_EXPECTED_AAB_SHA256="$FINGERPRINT" >/dev/null 2>&1; then
+  bad "AAB 用错指纹应失败"
+else
+  ok "AAB 用错指纹按预期失败"
+fi
+if run_action "$TMP/dual-bad-apk.txt" \
+  EASYRELEASE_APK="$APK" EASYRELEASE_AAB="$AAB2" \
+  EASYRELEASE_EXPECTED_APK_SHA256="$FINGERPRINT2" \
+  EASYRELEASE_EXPECTED_AAB_SHA256="$FINGERPRINT2" >/dev/null 2>&1; then
+  bad "APK 用错指纹应失败"
+else
+  ok "APK 用错指纹按预期失败"
+fi
 
 echo "== debuggable =="
 DEBUG_APK="$TMP/fixture-debuggable.apk"
@@ -295,7 +345,9 @@ if env GITHUB_OUTPUT="$KS_OUT" RUNNER_TEMP="$TMP" \
     && ok "storeFile 是相对路径" || bad "storeFile 路径"
   grep -qx 'alias.Fixture=fixture' "$TMP/proj/keystore.properties" \
     && ok "自定义别名键生效" || bad "别名键"
-  [ "$(stat -c '%a' "$TMP/proj/keystore.properties")" = "600" ] \
+  perm="$(stat -c '%a' "$TMP/proj/keystore.properties" 2>/dev/null \
+    || stat -f '%Lp' "$TMP/proj/keystore.properties" 2>/dev/null || true)"
+  [ "$perm" = "600" ] \
     && ok "keystore.properties 权限 600" || bad "properties 权限"
 else
   bad "keystore 还原失败"

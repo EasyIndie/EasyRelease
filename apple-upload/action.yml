@@ -1,0 +1,79 @@
+name: EasyRelease Apple Upload
+description: 用 App Store Connect API Key 校验并上传已签名的 .ipa / .pkg 到 App Store Connect / TestFlight
+author: EasyIndie
+branding:
+  icon: upload-cloud
+  color: blue
+
+inputs:
+  artifact:
+    description: 已签名的 .ipa 或 .pkg 路径
+    required: true
+  platform:
+    description: "altool 平台类型:auto / ios / osx;auto 按扩展名推导(.ipa→ios, .pkg→osx)"
+    required: false
+    default: auto
+  asc_key_id:
+    description: App Store Connect API Key ID
+    required: true
+  asc_issuer_id:
+    description: App Store Connect Issuer ID
+    required: true
+  asc_key_p8:
+    description: App Store Connect API 私钥(.p8)内容,支持 PEM 或 base64
+    required: true
+  validate:
+    description: 上传前先执行 altool --validate-app
+    required: false
+    default: "true"
+  upload:
+    description: 是否执行 altool --upload-app;false 表示只校验
+    required: false
+    default: "true"
+  dry_run:
+    description: 只校验输入与产物,不调用 Apple 服务(不要求凭据)
+    required: false
+    default: "false"
+  output_dir:
+    description: manifest 输出目录;默认 $GITHUB_WORKSPACE/easyrelease
+    required: false
+    default: ""
+  debug:
+    description: 输出调试信息(不会打印密钥)
+    required: false
+    default: "false"
+
+outputs:
+  artifact:
+    description: 被处理的产物绝对路径
+    value: ${{ steps.upload.outputs.artifact }}
+  platform:
+    description: 最终使用的平台类型(ios / osx)
+    value: ${{ steps.upload.outputs.platform }}
+  validated:
+    description: 是否通过 altool --validate-app(true/false/空)
+    value: ${{ steps.upload.outputs.validated }}
+  uploaded:
+    description: 是否完成 altool --upload-app(true/false)
+    value: ${{ steps.upload.outputs.uploaded }}
+  manifest_path:
+    description: manifest.json 路径
+    value: ${{ steps.upload.outputs.manifest_path }}
+
+runs:
+  using: composite
+  steps:
+    - id: upload
+      shell: bash
+      env:
+        EASYRELEASE_ARTIFACT: ${{ inputs.artifact }}
+        EASYRELEASE_PLATFORM: ${{ inputs.platform }}
+        EASYRELEASE_ASC_KEY_ID: ${{ inputs.asc_key_id }}
+        EASYRELEASE_ASC_ISSUER_ID: ${{ inputs.asc_issuer_id }}
+        EASYRELEASE_ASC_KEY_P8: ${{ inputs.asc_key_p8 }}
+        EASYRELEASE_VALIDATE: ${{ inputs.validate }}
+        EASYRELEASE_UPLOAD: ${{ inputs.upload }}
+        EASYRELEASE_DRY_RUN: ${{ inputs.dry_run }}
+        EASYRELEASE_OUTPUT_DIR: ${{ inputs.output_dir }}
+        EASYRELEASE_DEBUG: ${{ inputs.debug }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/main.sh"

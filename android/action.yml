@@ -50,6 +50,14 @@ inputs:
     description: 期望的签名证书 SHA-256,多个用逗号分隔;留空只要求「有签名」
     required: false
     default: ""
+  expected_apk_sha256:
+    description: APK 的期望签名证书 SHA-256(可多个逗号分隔);留空回退到 expected_sha256。双渠道签名时用于锁死应用签名密钥
+    required: false
+    default: ""
+  expected_aab_sha256:
+    description: AAB 的期望签名证书 SHA-256(可多个逗号分隔);留空回退到 expected_sha256。Play 上传密钥与应用签名密钥不同时使用
+    required: false
+    default: ""
   forbidden_strings:
     description: 产物里不允许出现的字符串,逗号分隔(例如 debug 钩子的广播 action)
     required: false
@@ -137,6 +145,8 @@ runs:
         EASYRELEASE_EXPECTED_VERSION_NAME: ${{ inputs.expected_version_name }}
         EASYRELEASE_EXPECTED_VERSION_CODE: ${{ inputs.expected_version_code }}
         EASYRELEASE_EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
+        EASYRELEASE_EXPECTED_APK_SHA256: ${{ inputs.expected_apk_sha256 }}
+        EASYRELEASE_EXPECTED_AAB_SHA256: ${{ inputs.expected_aab_sha256 }}
         EASYRELEASE_FORBIDDEN_STRINGS: ${{ inputs.forbidden_strings }}
         EASYRELEASE_REQUIRE_ABIS: ${{ inputs.require_abis }}
         EASYRELEASE_MIN_TARGET_SDK: ${{ inputs.min_target_sdk }}

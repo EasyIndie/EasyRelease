@@ -22,6 +22,8 @@ Apple(以及后续 Android)发布通用能力的**独立仓库**。业务项目�
 | `release.yml` dry-run | ✅ |
 | **Android 校验**(APK/AAB:包名 / 版本 / 签名指纹 / ABI / Bundle 结构) | ✅ 21 项自测 |
 | Android `mode=sign`(构建产物未签名时补签:`zipalign` + `apksigner` / `jarsigner`) | ✅ |
+| Android 双渠道签名分别锁指纹(`expected_apk_sha256` / `expected_aab_sha256`) | ✅ |
+| Apple `.ipa` / `.pkg` 校验并上传 App Store Connect(`apple-upload` action) | ✅ |
 
 > run、公证 ID、复现命令与未覆盖项统一见 [docs/verification.md](docs/verification.md)。
 > 证书到期与轮换见 [docs/credentials.md](docs/credentials.md) 第 9 节;
@@ -114,6 +116,7 @@ ANDROID_HOME=/opt/android-sdk bash scripts/local-selftest-android.sh
 ```
 apple/                Apple 平台 composite action + 原生脚本
 android/              Android 平台 composite action(校验 + manifest)
+apple-upload/         IPA / PKG 校验与上传(App Store Connect API Key)
 lib/                  共享 shell 函数
 scripts/              本地自测 + 证书健康检查
 .github/workflows/
@@ -160,6 +163,8 @@ docs/
 - [docs/apple.md](docs/apple.md):Apple 接入、使用方式与排错
 - [docs/pkg.md](docs/pkg.md):`.pkg` 构建、签名、公证与验证
 - [docs/android.md](docs/android.md):**Android 接入、校验项、凭证与排错**
+- [docs/upload.md](docs/upload.md):**IPA / PKG 校验与上传 App Store Connect**
+- [docs/platform-requirements.md](docs/platform-requirements.md):**Apple / Google Play 2026 规则快照与双渠道签名分析**
 
 ## 与 EasyApple 的关系
 

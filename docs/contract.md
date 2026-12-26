@@ -78,6 +78,8 @@ manifest 会记录 `container=zip`、`inner_artifact`、`inner_kind`。
 | `expected_package` | 期望的 applicationId | 建议填 |
 | `expected_version_name` / `expected_version_code` | 期望版本 | 建议填 |
 | `expected_sha256` | 签名证书 SHA-256,逗号分隔可多个 | 建议填(锁死密钥) |
+| `expected_apk_sha256` | APK 专用签名证书 SHA-256;留空回退 `expected_sha256` | 双渠道签名时锁死应用签名密钥 |
+| `expected_aab_sha256` | AAB 专用签名证书 SHA-256;留空回退 `expected_sha256` | Play 上传密钥与应用签名密钥不同时使用 |
 | `forbidden_strings` | 产物里不允许出现的字符串(如 debug 钩子的广播 action) | 按需 |
 | `require_abis` | 必须包含的 ABI,默认 `arm64-v8a` | 按需 |
 | `min_target_sdk` | targetSdk 下限 | 按需(Play / 国内商店门槛由调用方决定) |

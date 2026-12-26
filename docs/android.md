@@ -109,6 +109,9 @@ base64 -i keystore/release.jks | tr -d '\n'         # macOS
           expected_version_name: 1.2.3
           expected_version_code: 10203
           expected_sha256: ${{ vars.RELEASE_CERT_SHA256 }}
+          # 双渠道签名:APK 用应用签名证书,AAB 用 Play upload key
+          # expected_apk_sha256: ${{ vars.APK_SIGNING_CERT_SHA256 }}
+          # expected_aab_sha256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
           forbidden_strings: UiDumpReceiver
           min_target_sdk: 36
 ```
@@ -126,9 +129,9 @@ base64 -i keystore/release.jks | tr -d '\n'         # macOS
 | 禁用字符串 | 扫 `*.dex`(AAB 扫 `base/dex/*`) | 命中 `forbidden_strings` → 失败 |
 | targetSdk | badging | 低于 `min_target_sdk` → 失败 |
 | ABI | badging 的 `native-code` + AAB 的 `base/lib/<abi>/` | 缺 `require_abis` 里的任一 → 失败 |
-| APK 签名 | `apksigner verify --print-certs` | 无签名 → 失败;指纹不在 `expected_sha256` 里 → 失败 |
+| APK 签名 | `apksigner verify --print-certs` | 无签名 → 失败;指纹不在 `expected_apk_sha256`(未填则 `expected_sha256`)里 → 失败 |
 | AAB 结构 | `unzip -Z1` | 缺 `BundleConfig.pb` / manifest / dex → 失败 |
-| AAB 签名 | `jarsigner -verify` + `keytool -printcert` | 未签名/校验不过 → 失败;指纹与期望不符 → 失败 |
+| AAB 签名 | `jarsigner -verify` + `keytool -printcert` | 未签名/校验不过 → 失败;指纹与 `expected_aab_sha256`(未填则 `expected_sha256`)不符 → 失败 |
 
 一次列全所有失败项(不在第一个错误就退出),和人工验收的顺序一致。
 
@@ -176,7 +179,7 @@ ANDROID_HOME=/opt/android-sdk bash scripts/local-selftest-android.sh
 | `artifact` | `apk` / `aab` | Android 常两个都发,所以是两个参数 |
 | `mode: adhoc/developer-id` | `mode: verify/sign` | `verify` 用于「构建期已签名」,`sign` 用于未签名产物 |
 | `p12_base64` / `p12_password` | `ANDROID_KEYSTORE_BASE64` / `ANDROID_STORE_PASSWORD` / `ANDROID_KEY_PASSWORD` / `ANDROID_KEY_ALIAS` | 密钥还原 |
-| `identity` / `team_id` | `expected_sha256` | 用证书指纹锁死「是不是同一把密钥」 |
+| `identity` / `team_id` | `expected_sha256` / `expected_apk_sha256` / `expected_aab_sha256` | 用证书指纹锁死「是不是同一把密钥」;双渠道签名分别锁 APK 与 AAB |
 | `entitlements` | `forbidden_strings` / `require_abis` / `min_target_sdk` | 都是产物级断言 |
 | `bundle_id` / `version` / `build_number` | `expected_package` / `expected_version_name` / `expected_version_code` | |
 | `notarize` / `notary_auth` | — | Android 没有对偶概念 |
