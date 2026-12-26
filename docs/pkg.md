@@ -20,7 +20,7 @@
 hardened runtime。
 
 ```yaml
-- uses: EasyIndie/EasyRelease/apple@apple-v0.6.4
+- uses: EasyIndie/EasyRelease/apple@apple-v0.8.0
   with:
     artifact: build/MyApp.app
     mode: developer-id
@@ -30,26 +30,40 @@ hardened runtime。
     p12_password: ${{ secrets.APPLE_CERTIFICATE_P12_PASSWORD }}
 ```
 
-然后打 pkg:
+然后可以用通用的 `apple-pkg` 生成未签名 `.pkg`:
+
+```yaml
+- uses: EasyIndie/EasyRelease/apple-pkg@apple-v0.8.0
+  id: pkg
+  with:
+    app: build/MyApp.app
+    # 可选:默认从 Info.plist 读取;也可显式指定
+    # pkg_id: com.example.myapp.pkg
+    # version: 1.2.0
+    scripts_dir: packaging/pkg-scripts   # 可选:包含 postinstall 的脚本目录
+  # developer-id 默认 pkgbuild + BundleIsRelocatable=false
+```
+
+需要 App Store 产品归档时传 `distribution: appstore`(内部使用
+`productbuild --component`,不允许 `scripts_dir`)。
+
+也支持手工构建:
 
 ```bash
 root="$RUNNER_TEMP/pkg-root"
-mkdir -p "$root"
-ditto "build/MyApp.app" "$root/MyApp.app"
-
+mkdir -p "$root/Applications"
+ditto "build/MyApp.app" "$root/Applications/MyApp.app"
 pkgbuild --root "$root" \
-  --identifier com.example.myapp \
+  --identifier com.example.myapp.pkg \
   --version 1.2.0 \
-  --install-location /Applications \
+  --install-location / \
   MyApp.pkg
 ```
-
-需要安装向导/多包时用 `productbuild --distribution distribution.xml`。
 
 ## 3. 用 EasyRelease 签名 + 公证
 
 ```yaml
-- uses: EasyIndie/EasyRelease/apple@apple-v0.6.4
+- uses: EasyIndie/EasyRelease/apple@apple-v0.8.0
   with:
     artifact: MyApp.pkg
     mode: developer-id

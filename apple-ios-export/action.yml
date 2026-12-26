@@ -1,0 +1,95 @@
+name: EasyRelease Apple iOS Export
+description: 从 .xcarchive 生成 ExportOptions.plist 并导出 IPA(手动 profile 或 automatic signing;不做上传)
+author: EasyIndie
+branding:
+  icon: upload
+  color: blue
+
+inputs:
+  archive:
+    description: 输入的 .xcarchive 路径
+    required: true
+  export_dir:
+    description: "IPA 导出目录;默认 $GITHUB_WORKSPACE/dist/export"
+    required: false
+    default: ""
+  method:
+    description: "Xcode 导出方法;默认 app-store-connect"
+    required: false
+    default: app-store-connect
+  team_id:
+    description: Apple Team ID
+    required: true
+  signing_style:
+    description: "automatic 或 manual"
+    required: false
+    default: automatic
+  provisioning_profiles:
+    description: "manual 时的 bundle_id=profile specifier(UUID 或名称),每行一个"
+    required: false
+    default: ""
+  asc_key_id:
+    description: "可选:automatic 导出时传给 xcodebuild 的 ASC Key ID"
+    required: false
+    default: ""
+  asc_issuer_id:
+    description: "可选:automatic 导出时的 Issuer ID"
+    required: false
+    default: ""
+  asc_key_p8:
+    description: "可选:automatic 导出时的 p8 内容(PEM/base64)"
+    required: false
+    default: ""
+  upload_symbols:
+    description: 是否上传符号
+    required: false
+    default: "true"
+  manage_app_version_and_build_number:
+    description: 是否允许 Xcode 管理版本/build 号
+    required: false
+    default: "false"
+  dry_run:
+    description: 只校验输入并生成 ExportOptions.plist/manifest,不执行 xcodebuild
+    required: false
+    default: "false"
+  output_dir:
+    description: "manifest 输出目录;默认 $GITHUB_WORKSPACE/easyrelease"
+    required: false
+    default: ""
+  debug:
+    description: 输出调试信息(不打印密钥)
+    required: false
+    default: "false"
+
+outputs:
+  ipa_path:
+    description: 导出的 IPA 绝对路径(dry_run 为空)
+    value: ${{ steps.export.outputs.ipa_path }}
+  export_options:
+    description: 生成的 ExportOptions.plist 路径
+    value: ${{ steps.export.outputs.export_options }}
+  manifest_path:
+    description: apple-ios-export-manifest.json 路径
+    value: ${{ steps.export.outputs.manifest_path }}
+
+runs:
+  using: composite
+  steps:
+    - id: export
+      shell: bash
+      env:
+        EASYRELEASE_ARCHIVE: ${{ inputs.archive }}
+        EASYRELEASE_EXPORT_DIR: ${{ inputs.export_dir }}
+        EASYRELEASE_METHOD: ${{ inputs.method }}
+        EASYRELEASE_TEAM_ID: ${{ inputs.team_id }}
+        EASYRELEASE_SIGNING_STYLE: ${{ inputs.signing_style }}
+        EASYRELEASE_PROVISIONING_PROFILES: ${{ inputs.provisioning_profiles }}
+        EASYRELEASE_ASC_KEY_ID: ${{ inputs.asc_key_id }}
+        EASYRELEASE_ASC_ISSUER_ID: ${{ inputs.asc_issuer_id }}
+        EASYRELEASE_ASC_KEY_P8: ${{ inputs.asc_key_p8 }}
+        EASYRELEASE_UPLOAD_SYMBOLS: ${{ inputs.upload_symbols }}
+        EASYRELEASE_MANAGE_VERSION: ${{ inputs.manage_app_version_and_build_number }}
+        EASYRELEASE_DRY_RUN: ${{ inputs.dry_run }}
+        EASYRELEASE_OUTPUT_DIR: ${{ inputs.output_dir }}
+        EASYRELEASE_DEBUG: ${{ inputs.debug }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/main.sh"

@@ -12,7 +12,7 @@ Apple(以及后续 Android)发布通用能力的**独立仓库**。业务项目�
 
 | 能力 | 状态 |
 |---|---|
-| 本地 ad-hoc `.app` / `.dmg` / `.zip` | ✅ 22 项自测 |
+| 本地 ad-hoc `.app` / `.dmg` / `.zip` | ✅ 27 项自测 |
 | `.app` Developer ID + 公证 | ✅ |
 | `.dmg` Developer ID + 公证 | ✅ |
 | `.zip` 输入 + 重打包校验 | ✅ |
@@ -24,6 +24,9 @@ Apple(以及后续 Android)发布通用能力的**独立仓库**。业务项目�
 | Android `mode=sign`(构建产物未签名时补签:`zipalign` + `apksigner` / `jarsigner`) | ✅ |
 | Android 双渠道签名分别锁指纹(`expected_apk_sha256` / `expected_aab_sha256`) | ✅ |
 | Apple `.ipa` / `.pkg` 校验并上传 App Store Connect(`apple-upload` action) | ✅ |
+| Apple 预签名/多证书/系统扩展、通用 PKG 构建(`apple-pkg`) | ✅ |
+| Apple profile 配置化管理(`apple-profiles`) | ✅ |
+| iOS `.xcarchive` → IPA 导出(`apple-ios-export`) | ✅ |
 
 > run、公证 ID、复现命令与未覆盖项统一见 [docs/verification.md](docs/verification.md)。
 > 证书到期与轮换见 [docs/credentials.md](docs/credentials.md) 第 9 节;
@@ -117,6 +120,9 @@ ANDROID_HOME=/opt/android-sdk bash scripts/local-selftest-android.sh
 apple/                Apple 平台 composite action + 原生脚本
 android/              Android 平台 composite action(校验 + manifest)
 apple-upload/         IPA / PKG 校验与上传(App Store Connect API Key)
+apple-pkg/            从 .app 构建未签名 PKG(Developer ID / App Store)
+apple-profiles/       配置化 Bundle ID / capability / profile 生成
+apple-ios-export/     .xcarchive → ExportOptions.plist → IPA
 lib/                  共享 shell 函数
 scripts/              本地自测 + 证书健康检查
 .github/workflows/
@@ -148,6 +154,7 @@ docs/
 | `apple-v0.6.3` | 签名身份查找支持 `Developer ID Installer`(`.pkg`) |
 | `apple-v0.6.4` | 修复 `.pkg` 的 `productsign` 无头卡住;`.pkg` 真链路验证通过 |
 | `apple-v0.7.0` | 新增 `apple-upload`(IPA/PKG 校验与上传 App Store Connect)与平台规则快照 |
+| `apple-v0.8.0` | 预签名/多证书/系统扩展签名、`apple-pkg`、`apple-profiles`、`apple-ios-export` |
 | `apple-v0` | 浮动别名,只用于试用 |
 | `android-v0.1.0` | Android 首个版本:**只校验不签名**(APK/AAB + manifest) |
 | `android-v0.2.0` | 增加 `mode=sign`:未签名产物现场补签(zipalign + apksigner / jarsigner) |
@@ -166,6 +173,9 @@ docs/
 - [docs/pkg.md](docs/pkg.md):`.pkg` 构建、签名、公证与验证
 - [docs/android.md](docs/android.md):**Android 接入、校验项、凭证与排错**
 - [docs/upload.md](docs/upload.md):**IPA / PKG 校验与上传 App Store Connect**
+- [docs/pkg.md](docs/pkg.md):**Mac PKG 构建、签名、公证与验证**
+- [docs/profiles.md](docs/profiles.md):**Apple Bundle ID / provisioning profile 配置化管理**
+- [docs/ios.md](docs/ios.md):**iOS archive → IPA 导出**
 - [docs/platform-requirements.md](docs/platform-requirements.md):**Apple / Google Play 2026 规则快照与双渠道签名分析**
 
 ## 与 EasyApple 的关系

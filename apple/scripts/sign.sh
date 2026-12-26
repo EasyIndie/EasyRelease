@@ -33,7 +33,7 @@ easyrelease_sign_nested() {
 
   while IFS= read -r -d '' p; do
     codesign "${args[@]}" "$p" >/dev/null
-  done < <(find "$artifact" -depth -type d \( -name '*.framework' -o -name '*.xpc' -o -name '*.appex' \) -print0)
+  done < <(find "$artifact" -depth -type d \( -name '*.framework' -o -name '*.xpc' -o -name '*.appex' -o -name '*.systemextension' \) -print0)
 
   while IFS= read -r -d '' p; do
     codesign "${args[@]}" "$p" >/dev/null

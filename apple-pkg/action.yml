@@ -1,0 +1,85 @@
+name: EasyRelease Apple PKG
+description: 从已打包的 .app 生成未签名的 .pkg(Developer ID pkgbuild 或 App Store productbuild),不做签名/公证
+author: EasyIndie
+branding:
+  icon: package
+  color: blue
+
+inputs:
+  app:
+    description: 输入的 .app 路径(需包含 Contents/Info.plist)
+    required: true
+  pkg_id:
+    description: "PKG identifier;留空使用 <CFBundleIdentifier>.pkg"
+    required: false
+    default: ""
+  version:
+    description: "版本号;留空从 Info.plist 的 CFBundleShortVersionString 读取"
+    required: false
+    default: ""
+  distribution:
+    description: "developer-id(pkgbuild,可选 postinstall 脚本)或 appstore(productbuild --component,无脚本)"
+    required: false
+    default: developer-id
+  install_location:
+    description: "安装位置;默认 /Applications"
+    required: false
+    default: /Applications
+  scripts_dir:
+    description: "可选:developer-id 的 pkgbuild --scripts 目录(例如包含 postinstall)"
+    required: false
+    default: ""
+  relocatable:
+    description: "developer-id 是否允许 pkgbuild 将已有 App 重定位;默认 false"
+    required: false
+    default: "false"
+  output:
+    description: "输出 .pkg 路径;留空写到 $GITHUB_WORKSPACE/dist/<App>-<version>[-appstore].pkg"
+    required: false
+    default: ""
+  output_dir:
+    description: "manifest 输出目录;默认 $GITHUB_WORKSPACE/easyrelease"
+    required: false
+    default: ""
+  debug:
+    description: "输出调试信息"
+    required: false
+    default: "false"
+
+outputs:
+  pkg_path:
+    description: 生成的 .pkg 绝对路径
+    value: ${{ steps.build.outputs.pkg_path }}
+  sha256:
+    description: 生成 .pkg 的 SHA-256
+    value: ${{ steps.build.outputs.sha256 }}
+  manifest_path:
+    description: apple-pkg-manifest.json 路径
+    value: ${{ steps.build.outputs.manifest_path }}
+  pkg_id:
+    description: 实际使用的 PKG identifier
+    value: ${{ steps.build.outputs.pkg_id }}
+  version:
+    description: 实际使用的版本号
+    value: ${{ steps.build.outputs.version }}
+  bundle_id:
+    description: 从 Info.plist 读取的 Bundle ID
+    value: ${{ steps.build.outputs.bundle_id }}
+
+runs:
+  using: composite
+  steps:
+    - id: build
+      shell: bash
+      env:
+        EASYRELEASE_APP: ${{ inputs.app }}
+        EASYRELEASE_PKG_ID: ${{ inputs.pkg_id }}
+        EASYRELEASE_VERSION: ${{ inputs.version }}
+        EASYRELEASE_DISTRIBUTION: ${{ inputs.distribution }}
+        EASYRELEASE_INSTALL_LOCATION: ${{ inputs.install_location }}
+        EASYRELEASE_SCRIPTS_DIR: ${{ inputs.scripts_dir }}
+        EASYRELEASE_RELOCATABLE: ${{ inputs.relocatable }}
+        EASYRELEASE_OUTPUT: ${{ inputs.output }}
+        EASYRELEASE_OUTPUT_DIR: ${{ inputs.output_dir }}
+        EASYRELEASE_DEBUG: ${{ inputs.debug }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/main.sh"

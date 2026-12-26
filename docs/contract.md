@@ -27,6 +27,7 @@
 |---|---|---|---|
 | `artifact` | ✅ | — | `.app` / `.dmg` / `.pkg` / `.zip` 路径 |
 | `mode` | | `adhoc` | `adhoc` 或 `developer-id` |
+| `sign` | | `true` | `false` 时不重新签名,只做公证/staple/校验 |
 | `notarize` | | `false` | 仅 `developer-id` 可用 |
 | `staple` | | `true` | 公证通过后自动 staple |
 | `dry_run` | | `false` | 只校验输入并产出 manifest |
@@ -45,6 +46,7 @@
 |---|---|---|
 | `p12_base64` | Developer ID Application 证书;`.pkg` 用 Developer ID Installer | `mode=developer-id` |
 | `p12_password` | p12 密码 | `mode=developer-id` |
+| `installer_p12_base64` / `installer_p12_password` | 可选:额外导入同一临时 keychain 的 Installer/Apple Distribution 证书 | 按需 |
 | `team_id` | 按 Team ID 匹配签名身份 | 建议填 |
 | `identity` | 完整签名身份(名称或 SHA-1) | 留空则按产物类型匹配 Application / Installer |
 | `keychain_password` | 临时 keychain 密码 | 留空自动生成 |
@@ -96,6 +98,20 @@ reusable workflow 额外接受:`build_command`(构建命令,留空表示产物�
 
 `keystore.properties` 的 `storeFile` 写**相对 properties 文件的路径**,
 这样同一份配置在本机与 CI 都能用。
+
+## 4b2. 其他 Apple 专属 action
+
+- `apple-pkg`（`docs/pkg.md`）：输入 `app`、`pkg_id`、`version`、`distribution`
+  （`developer-id` / `appstore`）、`install_location`、`scripts_dir`、`relocatable`、
+  `output`、`output_dir`、`debug`；输出 `pkg_path`、`sha256`、`manifest_path`、`pkg_id`、
+  `version`、`bundle_id`。只构建未签名 `.pkg`，不做签名/公证。
+- `apple-profiles`（`docs/profiles.md`）：输入 `config`、`distribution`、`sign_sha1`、
+  `asc_key_id`、`asc_issuer_id`、`asc_key_p8`、`out`、`dry_run`、`debug`；输出
+  `manifest_path`、`count`；manifest 为 `apple-profiles-manifest.json`（schema 1，type profiles）。
+- `apple-ios-export`（`docs/ios.md`）：输入 `archive`、`export_dir`、`method`、`team_id`、
+  `signing_style`、`provisioning_profiles`、可选 `asc_*`、`upload_symbols`、
+  `manage_app_version_and_build_number`、`dry_run`、`output_dir`、`debug`；输出 `ipa_path`、
+  `export_options`、`manifest_path`；manifest 为 `apple-ios-export-manifest.json`。
 
 ## 4c. Apple 上传专属输入（`apple-upload` action）
 
@@ -162,6 +178,7 @@ reusable workflow 在 `upload_artifact: true` 时上传**扁平** artifact:
   "version": "1.2.0",
   "build": "10200",
   "mode": "developer-id",
+  "sign_requested": true,
   "dry_run": false,
   "signed": true,
   "notarized": true,
@@ -273,6 +290,7 @@ composite action 不能提升权限,只能使用调用方授予的上限。
 |---|---|---|---|
 | `apple-v0.x` | 27.0 | 26+/27 | 与 EasyApple 当前环境对齐;2026-10-24 快照 |
 | `apple-v0.7.0` | 27.0 | 26+/27 | 新增 `apple-upload`;2026-12-26 快照 |
+| `apple-v0.8.0` | 27.0 | 26+/27 | 预签名/多证书/系统扩展 + `apple-pkg` / `apple-profiles` / `apple-ios-export`;本地自测 27 项 |
 
 | EasyRelease | build-tools | JDK | 备注 |
 |---|---|---|---|
