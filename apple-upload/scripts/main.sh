@@ -109,7 +109,11 @@ else
   if [ "$LEGACY" -eq 1 ]; then
     ALT_AUTH=(-t "$PLATFORM" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID")
   else
-    ALT_AUTH=(-t "$PLATFORM" --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" --p8-file-path "$KEY_FILE")
+    ALT_AUTH=(--api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" --p8-file-path "$KEY_FILE")
+    # 新版 altool:ipa 沿用已实测的 -t ios;.pkg 不带 -t 的链路已在 Xcode 27 实测。
+    if [ "$KIND" = "ipa" ]; then
+      ALT_AUTH=(-t "$PLATFORM" "${ALT_AUTH[@]}")
+    fi
   fi
 
   if is_true "$DO_VALIDATE"; then
