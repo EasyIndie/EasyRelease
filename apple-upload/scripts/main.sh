@@ -105,14 +105,12 @@ else
     chmod 600 "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
   fi
 
-  altool_args() {
-    if [ "$LEGACY" -eq 1 ]; then
-      printf '%s\n' -t "$PLATFORM" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
-    else
-      printf '%s\n' -t "$PLATFORM" --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" --p8-file-path "$KEY_FILE"
-    fi
-  }
-  mapfile -t ALT_AUTH < <(altool_args)
+  ALT_AUTH=()
+  if [ "$LEGACY" -eq 1 ]; then
+    ALT_AUTH=(-t "$PLATFORM" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID")
+  else
+    ALT_AUTH=(-t "$PLATFORM" --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID" --p8-file-path "$KEY_FILE")
+  fi
 
   if is_true "$DO_VALIDATE"; then
     note "验证($KIND / $PLATFORM)"
