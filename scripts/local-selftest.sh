@@ -155,6 +155,73 @@ else
   bad "api-key dry-run 执行失败"
 fi
 
+echo "== sign=false:只校验已签名 app =="
+OUT_SF="$TMP/signfalse.txt"
+if run_action "$OUT_SF" EASYRELEASE_ARTIFACT="$APP" EASYRELEASE_MODE=developer-id EASYRELEASE_SIGN=false >/dev/null; then
+  M_SF="$(sed -n 's/^manifest_path=//p' "$OUT_SF")"
+  python3 - "$M_SF" <<'PY' && ok "sign=false 不签名且校验通过" || bad "sign=false manifest"
+import json, sys
+m = json.load(open(sys.argv[1]))
+assert m["sign_requested"] is False and m["signed"] is False and m["verified"] is True, m
+PY
+else
+  bad "sign=false 执行失败"
+fi
+
+echo "== apple-pkg developer-id / appstore =="
+PKG_OUT="$TMP/pkg-dev.txt"
+if env GITHUB_OUTPUT="$PKG_OUT" GITHUB_WORKSPACE="$TMP" RUNNER_TEMP="$TMP" \
+  EASYRELEASE_APP="$APP" EASYRELEASE_OUTPUT_DIR="$TMP/pkg-manifest" \
+  bash "$ROOT/apple-pkg/scripts/main.sh" >/dev/null; then
+  PKG="$(sed -n 's/^pkg_path=//p' "$PKG_OUT")"
+  [ -f "$PKG" ] && ok "developer-id pkg 生成" || bad "developer-id pkg 缺失"
+else
+  bad "apple-pkg developer-id 执行失败"
+fi
+PKG_AS_OUT="$TMP/pkg-appstore.txt"
+if env GITHUB_OUTPUT="$PKG_AS_OUT" GITHUB_WORKSPACE="$TMP" RUNNER_TEMP="$TMP" \
+  EASYRELEASE_APP="$APP" EASYRELEASE_DISTRIBUTION=appstore \
+  EASYRELEASE_OUTPUT_DIR="$TMP/pkg-manifest-appstore" \
+  bash "$ROOT/apple-pkg/scripts/main.sh" >/dev/null; then
+  PKG_AS="$(sed -n 's/^pkg_path=//p' "$PKG_AS_OUT")"
+  [ -f "$PKG_AS" ] && ok "appstore pkg 生成" || bad "appstore pkg 缺失"
+else
+  bad "apple-pkg appstore 执行失败"
+fi
+
+echo "== apple-ios-export dry-run =="
+mkdir -p "$TMP/Hello.xcarchive"
+IOS_OUT="$TMP/ios-export.txt"
+if env GITHUB_OUTPUT="$IOS_OUT" GITHUB_WORKSPACE="$TMP" RUNNER_TEMP="$TMP" \
+  EASYRELEASE_ARCHIVE="$TMP/Hello.xcarchive" EASYRELEASE_TEAM_ID=EXAMPLE123 \
+  EASYRELEASE_DRY_RUN=true EASYRELEASE_OUTPUT_DIR="$TMP/ios-export" \
+  bash "$ROOT/apple-ios-export/scripts/main.sh" >/dev/null; then
+  EXPORT_OPTS="$(sed -n 's/^export_options=//p' "$IOS_OUT")"
+  plutil -lint "$EXPORT_OPTS" >/dev/null && ok "ExportOptions.plist 生成" || bad "ExportOptions.plist"
+else
+  bad "apple-ios-export dry-run 执行失败"
+fi
+
+echo "== apple-profiles dry-run =="
+cat > "$TMP/profiles.json" <<'JSON'
+{"bundles":[{"identifier":"com.example.app","name":"Example App","capabilities":["NETWORK_EXTENSIONS"],"file_names":{"ios":"Example-ios.mobileprovision"}}]}
+JSON
+PROF_OUT="$TMP/profiles-out.txt"
+if env GITHUB_OUTPUT="$PROF_OUT" GITHUB_WORKSPACE="$TMP" RUNNER_TEMP="$TMP" \
+  EASYRELEASE_PROFILES_CONFIG="$TMP/profiles.json" EASYRELEASE_PROFILES_DISTRIBUTION=ios \
+  EASYRELEASE_SIGN_SHA1=DUMMY EASYRELEASE_ASC_KEY_ID=dummy EASYRELEASE_ASC_ISSUER_ID=dummy \
+  EASYRELEASE_ASC_KEY_P8=dummy EASYRELEASE_DRY_RUN=true EASYRELEASE_PROFILES_OUT="$TMP/profiles" \
+  python3 "$ROOT/apple-profiles/scripts/profiles.py" >/dev/null; then
+  M_PROF="$(sed -n 's/^manifest_path=//p' "$PROF_OUT")"
+  python3 - "$M_PROF" <<'PY' && ok "profiles dry-run manifest" || bad "profiles manifest"
+import json, sys
+m = json.load(open(sys.argv[1]))
+assert m["status"] == "dry-run" and m["count"] == 1, m
+PY
+else
+  bad "apple-profiles dry-run 执行失败"
+fi
+
 echo "== 失败路径 =="
 if run_action "$TMP/missing.txt" EASYRELEASE_ARTIFACT="$TMP/nope.app" EASYRELEASE_MODE=adhoc >/dev/null 2>&1; then
   bad "缺产物应失败"

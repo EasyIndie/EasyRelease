@@ -10,6 +10,7 @@
 | `adhoc` | 不需要 | 不行 | 本机调试、CI 冒烟、验证接线 |
 | `developer-id` + `notarize=false` | 需要 | 不行 | 内部分发(仍会被 Gatekeeper 警告) |
 | `developer-id` + `notarize=true` | 需要 | 需要 | 对外分发,双击可直接打开 |
+| `sign=false` + `developer-id` | 不导入证书 | 可选 | 只对已签名产物做公证/staple/校验(适合业务仓库自己签名) |
 
 ## 2. 凭证
 
@@ -82,6 +83,39 @@ jobs:
           asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
       - run: echo "ticket=${{ steps.sign.outputs.notarization_id }}"
 ```
+
+### 预签名产物(只公证/校验)
+
+业务仓库已经自行完成签名时,传 `sign: "false"` 可跳过重新签名,只做公证、staple 和校验:
+
+```yaml
+- uses: EasyIndie/EasyRelease/apple@apple-v0.8.0
+  with:
+    artifact: app/dist/MyApp.app
+    mode: developer-id
+    sign: "false"
+    notarize: "true"
+    asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+    asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+    asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
+```
+
+### 同时传入 Application + Installer 证书
+
+一个 action 调用内需要同时存在应用证书与安装包证书时(例如自定义 `.pkg` 流程),
+传 `installer_p12_base64` / `installer_p12_password`;两者会导入同一个临时 keychain:
+
+```yaml
+with:
+  p12_base64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+  p12_password: ${{ secrets.APPLE_CERTIFICATE_P12_PASSWORD }}
+  installer_p12_base64: ${{ secrets.APPLE_INSTALLER_P12_BASE64 }}
+  installer_p12_password: ${{ secrets.APPLE_INSTALLER_P12_PASSWORD }}
+```
+
+嵌套签名列表包含 `*.dylib` / `*.so` / `*.framework` / `*.xpc` / `*.appex` /
+`*.systemextension` / 内嵌 `.app`;`entitlements` 只作用于主 app,带独立 entitlements 的
+扩展可由业务仓库预签名后使用 `sign: "false"`。
 
 ## 5. .zip 输入
 

@@ -9,7 +9,7 @@
 
 | 能力 | 验证方式 | Run | 公证 submission | 结果 |
 |---|---|---|---|---|
-| ad-hoc `.app` / `.dmg` / `.zip` | `scripts/local-selftest.sh`(22 项) | 本地 | — | ✅ |
+| ad-hoc `.app` / `.dmg` / `.zip` / pkg / ios-export / profiles dry-run | `scripts/local-selftest.sh`（27 项） | 本地 2026-12-26 | — | ✅ |
 | `.app` Developer ID + 公证 | `verify-release.yml` | [40095862502](https://github.com/EasyIndie/EasyApple/actions/runs/40095862502) | `78a6fd71-1b0c-49c4-acf7-68e0e33f29af` | ✅ |
 | reusable workflow 全链路 | `verify-reusable.yml` | [40096049639](https://github.com/EasyIndie/EasyApple/actions/runs/40096049639) | `cbfc8bb4-53ff-418e-9af5-6d80cc6c0e01` | ✅ |
 | `secrets: inherit` | `verify-reusable.yml` | [40097027827](https://github.com/EasyIndie/EasyApple/actions/runs/40097027827) | `6229b65c-de5c-4667-be8d-30b33f63bf63` | ✅ |
@@ -21,6 +21,7 @@
 | 证书到期检查 | `credential-health.yml` | [40107660113](https://github.com/EasyIndie/EasyRelease/actions/runs/40107660113) | — | ✅ |
 | Android 双渠道证书分别锁指纹 | `scripts/local-selftest-android.sh`（33 项） | 本地 2026-12-26 | — | ✅ |
 | `apple-upload` dry-run / manifest | `scripts/local-selftest.sh` + CI selftest | 本地 2026-12-26 | — | ✅（未真实上传） |
+| Apple 预签名 / `apple-pkg` / `apple-ios-export` / `apple-profiles` dry-run | `scripts/local-selftest.sh`（27 项） | 本地 2026-12-26 | — | ✅（未真实 ASC/签名上传） |
 
 ## 2. 关键细节
 

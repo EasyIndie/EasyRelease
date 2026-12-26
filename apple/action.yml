@@ -13,6 +13,10 @@ inputs:
     description: "adhoc 或 developer-id"
     required: false
     default: adhoc
+  sign:
+    description: "是否重新签名;false 表示只做公证/staple/校验(要求产物已签名)"
+    required: false
+    default: "true"
   notarize:
     description: "是否提交 Apple 公证(仅 developer-id)"
     required: false
@@ -27,6 +31,14 @@ inputs:
     default: ""
   p12_password:
     description: ".p12 密码"
+    required: false
+    default: ""
+  installer_p12_base64:
+    description: "可选:Developer ID Installer 证书(.p12)的 base64;与主证书导入同一临时 keychain"
+    required: false
+    default: ""
+  installer_p12_password:
+    description: "可选:Installer .p12 密码"
     required: false
     default: ""
   team_id:
@@ -123,10 +135,13 @@ runs:
       env:
         EASYRELEASE_ARTIFACT: ${{ inputs.artifact }}
         EASYRELEASE_MODE: ${{ inputs.mode }}
+        EASYRELEASE_SIGN: ${{ inputs.sign }}
         EASYRELEASE_NOTARIZE: ${{ inputs.notarize }}
         EASYRELEASE_STAPLE: ${{ inputs.staple }}
         EASYRELEASE_P12_BASE64: ${{ inputs.p12_base64 }}
         EASYRELEASE_P12_PASSWORD: ${{ inputs.p12_password }}
+        EASYRELEASE_INSTALLER_P12_BASE64: ${{ inputs.installer_p12_base64 }}
+        EASYRELEASE_INSTALLER_P12_PASSWORD: ${{ inputs.installer_p12_password }}
         EASYRELEASE_TEAM_ID: ${{ inputs.team_id }}
         EASYRELEASE_IDENTITY: ${{ inputs.identity }}
         EASYRELEASE_KEYCHAIN_PASSWORD: ${{ inputs.keychain_password }}

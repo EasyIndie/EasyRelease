@@ -1,0 +1,64 @@
+name: EasyRelease Apple Profiles
+description: 按配置幂等创建/复用 Apple Bundle ID、capability 与 provisioning profiles(Developer ID / Mac App Store / iOS)
+author: EasyIndie
+branding:
+  icon: key
+  color: blue
+
+inputs:
+  config:
+    description: "JSON 配置文件路径,结构见 docs/profiles.md"
+    required: true
+  distribution:
+    description: "all 或逗号分隔的 developer-id,appstore,ios"
+    required: false
+    default: all
+  sign_sha1:
+    description: "用于 profile 的签名证书 SHA-1(区分 Developer ID / Apple Distribution)"
+    required: true
+  asc_key_id:
+    description: App Store Connect API Key ID
+    required: true
+  asc_issuer_id:
+    description: App Store Connect Issuer ID
+    required: true
+  asc_key_p8:
+    description: App Store Connect API 私钥(.p8)内容,支持 PEM 或 base64
+    required: true
+  out:
+    description: "profile 输出目录;默认 $GITHUB_WORKSPACE/profiles"
+    required: false
+    default: ""
+  dry_run:
+    description: "只校验配置并生成 plan manifest,不访问 App Store Connect(不需要凭据)"
+    required: false
+    default: "false"
+  debug:
+    description: "输出调试信息(不打印密钥)"
+    required: false
+    default: "false"
+
+outputs:
+  manifest_path:
+    description: apple-profiles-manifest.json 路径
+    value: ${{ steps.profiles.outputs.manifest_path }}
+  count:
+    description: 本次处理的 profile 数量
+    value: ${{ steps.profiles.outputs.count }}
+
+runs:
+  using: composite
+  steps:
+    - id: profiles
+      shell: bash
+      env:
+        EASYRELEASE_PROFILES_CONFIG: ${{ inputs.config }}
+        EASYRELEASE_PROFILES_DISTRIBUTION: ${{ inputs.distribution }}
+        EASYRELEASE_SIGN_SHA1: ${{ inputs.sign_sha1 }}
+        EASYRELEASE_ASC_KEY_ID: ${{ inputs.asc_key_id }}
+        EASYRELEASE_ASC_ISSUER_ID: ${{ inputs.asc_issuer_id }}
+        EASYRELEASE_ASC_KEY_P8: ${{ inputs.asc_key_p8 }}
+        EASYRELEASE_PROFILES_OUT: ${{ inputs.out }}
+        EASYRELEASE_DRY_RUN: ${{ inputs.dry_run }}
+        EASYRELEASE_DEBUG: ${{ inputs.debug }}
+      run: python3 "$GITHUB_ACTION_PATH/scripts/profiles.py"
