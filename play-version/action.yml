@@ -1,0 +1,46 @@
+name: EasyRelease Play Version
+description: 只读查询 Google Play 某个 versionCode 是否已存在(不创建 edit、不提交/发布)
+author: EasyIndie
+branding:
+  icon: search
+  color: green
+
+inputs:
+  package_name:
+    description: Android applicationId
+    required: true
+  version_code:
+    description: 要查询的 versionCode
+    required: true
+  service_account_json:
+    description: "Google Play 服务账号 JSON 内容(原始 JSON 或其 base64)"
+    required: true
+  output_dir:
+    description: "manifest 输出目录;默认 $GITHUB_WORKSPACE/easyrelease"
+    required: false
+    default: ""
+  debug:
+    description: 输出调试信息(不打印凭据)
+    required: false
+    default: "false"
+
+outputs:
+  exists:
+    description: versionCode 是否已存在(true/false)
+    value: ${{ steps.check.outputs.exists }}
+  manifest_path:
+    description: play-version-manifest.json 路径
+    value: ${{ steps.check.outputs.manifest_path }}
+
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        EASYRELEASE_PACKAGE_NAME: ${{ inputs.package_name }}
+        EASYRELEASE_VERSION_CODE: ${{ inputs.version_code }}
+        EASYRELEASE_PLAY_SERVICE_ACCOUNT_JSON: ${{ inputs.service_account_json }}
+        EASYRELEASE_OUTPUT_DIR: ${{ inputs.output_dir }}
+        EASYRELEASE_DEBUG: ${{ inputs.debug }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/main.sh"
