@@ -1,0 +1,66 @@
+name: EasyRelease ASC Versions
+description: 查询并同步 App Store Connect 的 PREPARE_FOR_SUBMISSION 版本草稿版本号
+author: EasyIndie
+branding:
+  icon: signage
+  color: blue
+inputs:
+  bundle_id:
+    description: App bundle identifier
+    required: true
+  version:
+    description: 目标版本号（如 0.6.0）
+    required: true
+  platforms:
+    description: "逗号分隔平台: IOS,MAC_OS"
+    required: false
+    default: "IOS,MAC_OS"
+  create_missing:
+    description: "缺失 PREPARE_FOR_SUBMISSION 草稿时是否创建"
+    required: false
+    default: "false"
+  asc_key_id:
+    description: App Store Connect API Key ID
+    required: true
+  asc_issuer_id:
+    description: App Store Connect Issuer ID
+    required: true
+  asc_key_p8:
+    description: App Store Connect API 私钥（PEM 或 base64）
+    required: true
+  dry_run:
+    description: "只查询并报告，不修改"
+    required: false
+    default: "false"
+  output_dir:
+    description: "manifest 输出目录；默认 $GITHUB_WORKSPACE/easyrelease"
+    required: false
+    default: ""
+  debug:
+    description: 输出调试信息
+    required: false
+    default: "false"
+outputs:
+  manifest_path:
+    description: asc-versions-manifest.json 路径
+    value: ${{ steps.versions.outputs.manifest_path }}
+  changed:
+    description: 是否有版本号被修改或创建
+    value: ${{ steps.versions.outputs.changed }}
+runs:
+  using: composite
+  steps:
+    - id: versions
+      shell: bash
+      env:
+        EASYRELEASE_BUNDLE_ID: ${{ inputs.bundle_id }}
+        EASYRELEASE_VERSION: ${{ inputs.version }}
+        EASYRELEASE_PLATFORMS: ${{ inputs.platforms }}
+        EASYRELEASE_CREATE_MISSING: ${{ inputs.create_missing }}
+        EASYRELEASE_ASC_KEY_ID: ${{ inputs.asc_key_id }}
+        EASYRELEASE_ASC_ISSUER_ID: ${{ inputs.asc_issuer_id }}
+        EASYRELEASE_ASC_KEY_P8: ${{ inputs.asc_key_p8 }}
+        EASYRELEASE_DRY_RUN: ${{ inputs.dry_run }}
+        EASYRELEASE_OUTPUT_DIR: ${{ inputs.output_dir }}
+        EASYRELEASE_DEBUG: ${{ inputs.debug }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/main.sh"

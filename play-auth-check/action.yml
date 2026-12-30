@@ -1,0 +1,42 @@
+name: EasyRelease Play Auth Check
+description: 验证 Google Play 服务账号能否读取应用、修改商店详情并发布测试轨道
+author: EasyIndie
+branding:
+  icon: verified-user
+  color: green
+inputs:
+  package_name:
+    description: Android applicationId
+    required: true
+  service_account_json:
+    description: "Google Play 服务账号 JSON 内容（原始 JSON 或 base64）"
+    required: true
+  output_dir:
+    description: "manifest 输出目录；默认 $GITHUB_WORKSPACE/easyrelease"
+    required: false
+    default: ""
+  debug:
+    description: 输出调试信息（不打印凭据）
+    required: false
+    default: "false"
+outputs:
+  ok:
+    description: 基础读取与 edit 检查是否通过
+    value: ${{ steps.check.outputs.ok }}
+  store_presence:
+    description: 是否具备商店详情写权限
+    value: ${{ steps.check.outputs.store_presence }}
+  manifest_path:
+    description: play-auth-check-manifest.json 路径
+    value: ${{ steps.check.outputs.manifest_path }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        EASYRELEASE_PACKAGE_NAME: ${{ inputs.package_name }}
+        EASYRELEASE_PLAY_SERVICE_ACCOUNT_JSON: ${{ inputs.service_account_json }}
+        EASYRELEASE_OUTPUT_DIR: ${{ inputs.output_dir }}
+        EASYRELEASE_DEBUG: ${{ inputs.debug }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/main.sh"
