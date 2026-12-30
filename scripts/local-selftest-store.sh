@@ -32,6 +32,7 @@ open(os.path.join(root, "short_description.txt"), "w").write("Short description"
 open(os.path.join(root, "full_description.txt"), "w").write("Full description")
 png(os.path.join(root, "images", "icon.png"), 512, 512)
 png(os.path.join(root, "images", "featureGraphic.png"), 1024, 500)
+png(os.path.join(root, "images", "tvBanner.png"), 1280, 720)
 for i in range(4):
     png(os.path.join(root, "images", "phoneScreenshots", f"0{i+1}.png"), 1080, 2400)
 apple = os.path.join(sys.argv[1], "apple", "en-US")
@@ -70,6 +71,33 @@ if env GITHUB_WORKSPACE="$TMP" EASYRELEASE_PLAY_DIR="$TMP/play" \
   bad "超长标题应失败"
 else
   ok "超长标题按预期失败"
+fi
+
+# 新 action 的离线 dry-run
+if command -v ruby >/dev/null 2>&1; then
+  printf 'fake-aab' > "$TMP/fake.aab"
+  if env GITHUB_WORKSPACE="$TMP" GITHUB_OUTPUT="$TMP/play-out.txt" \
+    EASYRELEASE_PACKAGE_NAME=com.example.app EASYRELEASE_AAB="$TMP/fake.aab" \
+    EASYRELEASE_DRY_RUN=true EASYRELEASE_OUTPUT_DIR="$TMP/play-publish-out" \
+    bash "$ROOT/play-publish/scripts/main.sh" >/dev/null; then
+    ok "play-publish dry-run"
+    python3 - "$TMP/play-publish-out/play-publish-manifest.json" <<'PYMANIFEST' && ok "play-publish manifest" || bad "play-publish manifest"
+import json, sys
+m=json.load(open(sys.argv[1])); assert m["dry_run"] is True and m["status"]=="dry-run", m
+PYMANIFEST
+  else
+    bad "play-publish dry-run"
+  fi
+  if env GITHUB_WORKSPACE="$TMP" GITHUB_OUTPUT="$TMP/play-list-out.txt" \
+    EASYRELEASE_PACKAGE_NAME=com.example.app EASYRELEASE_LANGUAGE=en-US \
+    EASYRELEASE_TITLE_FILE="$TMP/play/en-US/title.txt" EASYRELEASE_DRY_RUN=true \
+    EASYRELEASE_ICON="$TMP/play/en-US/images/icon.png" \
+    EASYRELEASE_OUTPUT_DIR="$TMP/play-listing-out" \
+    bash "$ROOT/play-store-listing/scripts/main.sh" >/dev/null; then
+    ok "play-store-listing dry-run"
+  else
+    bad "play-store-listing dry-run"
+  fi
 fi
 
 echo ""

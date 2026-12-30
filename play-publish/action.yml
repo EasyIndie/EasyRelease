@@ -1,0 +1,84 @@
+name: EasyRelease Play Publish
+description: 上传 AAB 到 Google Play 指定轨道并发布/更新 release（Android Publisher API，不构建）
+author: EasyIndie
+branding:
+  icon: upload-cloud
+  color: green
+inputs:
+  package_name:
+    description: Android applicationId
+    required: true
+  aab:
+    description: 已签名的 .aab 文件路径
+    required: true
+  track:
+    description: "目标轨道: internal / alpha / beta / production"
+    required: false
+    default: internal
+  release_status:
+    description: "completed / draft / inProgress / halted"
+    required: false
+    default: completed
+  release_notes:
+    description: "版本说明文本；留空不写 releaseNotes"
+    required: false
+    default: ""
+  release_notes_language:
+    description: "release notes 语言标签（如 zh-CN / en-US）"
+    required: false
+    default: en-US
+  user_fraction:
+    description: "inProgress 时的灰度比例 0~1；留空不传"
+    required: false
+    default: ""
+  service_account_json:
+    description: "Google Play 服务账号 JSON 内容（原始 JSON 或 base64）"
+    required: true
+  validate_only:
+    description: "只上传并更新 track 后回滚 edit，不 commit 发布"
+    required: false
+    default: "false"
+  dry_run:
+    description: "只做本地校验并生成 manifest，不调用 Google API"
+    required: false
+    default: "false"
+  output_dir:
+    description: "manifest 输出目录；默认 $GITHUB_WORKSPACE/easyrelease"
+    required: false
+    default: ""
+  debug:
+    description: 输出调试信息（不打印凭据）
+    required: false
+    default: "false"
+outputs:
+  version_code:
+    description: 上传后的 versionCode
+    value: ${{ steps.publish.outputs.version_code }}
+  track:
+    description: 目标轨道
+    value: ${{ steps.publish.outputs.track }}
+  status:
+    description: 发布状态
+    value: ${{ steps.publish.outputs.status }}
+  manifest_path:
+    description: play-publish-manifest.json 路径
+    value: ${{ steps.publish.outputs.manifest_path }}
+runs:
+  using: composite
+  steps:
+    - id: publish
+      shell: bash
+      env:
+        EASYRELEASE_PACKAGE_NAME: ${{ inputs.package_name }}
+        EASYRELEASE_AAB: ${{ inputs.aab }}
+        EASYRELEASE_TRACK: ${{ inputs.track }}
+        EASYRELEASE_RELEASE_STATUS: ${{ inputs.release_status }}
+        EASYRELEASE_RELEASE_NOTES: ${{ inputs.release_notes }}
+        EASYRELEASE_RELEASE_NOTES_LANGUAGE: ${{ inputs.release_notes_language }}
+        EASYRELEASE_USER_FRACTION: ${{ inputs.user_fraction }}
+        EASYRELEASE_PLAY_SERVICE_ACCOUNT_JSON: ${{ inputs.service_account_json }}
+        EASYRELEASE_VALIDATE_ONLY: ${{ inputs.validate_only }}
+        EASYRELEASE_DRY_RUN: ${{ inputs.dry_run }}
+        EASYRELEASE_OUTPUT_DIR: ${{ inputs.output_dir }}
+        EASYRELEASE_DEBUG: ${{ inputs.debug }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/main.sh"

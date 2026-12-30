@@ -112,6 +112,24 @@ reusable workflow 额外接受:`build_command`(构建命令,留空表示产物�
   `signing_style`、`provisioning_profiles`、可选 `asc_*`、`upload_symbols`、
   `manage_app_version_and_build_number`、`dry_run`、`output_dir`、`debug`；输出 `ipa_path`、
   `export_options`、`manifest_path`；manifest 为 `apple-ios-export-manifest.json`。
+- `apple-mas-pkg`（`docs/mas.md`）：输入 `app`、`profile`、`entitlements`、`identity`、
+  `installer_identity`、`pkg_id`、`version`、`install_location`、`output`、`dry_run`；
+  嵌 `MAC_APP_STORE` profile、签 App Sandbox app、`productbuild` + `productsign`，输出 `pkg_path`、
+  `sha256`、`manifest_path`。
+- `asc-versions`（`docs/mas.md`）：输入 `bundle_id`、`version`、`platforms`、`create_missing`、`asc_*`、
+  `dry_run`；把 `PREPARE_FOR_SUBMISSION` 版本草稿版本号对齐到目标版本，输出 `changed`、`manifest_path`。
+
+## 4d. Google Play 专属 action（`docs/play.md`）
+
+- `play-publish`：输入 `package_name`、`aab`、`track`、`release_status`、`release_notes`、
+  `release_notes_language`、`user_fraction`、`service_account_json`、`validate_only`、`dry_run`；
+  上传 AAB 到指定轨道并 commit，输出 `version_code`、`track`、`status`、`manifest_path`。
+- `play-store-listing`：输入 `package_name`、`language`，以及 `play_dir` 或显式文本/图片路径
+  （`title(_file)`、`short_description(_file)`、`full_description(_file)`、`icon`、`feature_graphic`、
+  `phone_screenshots_dir`、`ten_inch_screenshots_dir`、`tv_screenshots_dir`、`tv_banner`）；
+  更新 listing 并上传图片，输出 `uploaded_count`、`manifest_path`。
+- `play-auth-check`：输入 `package_name`、`service_account_json`；验证 token / edit / listings / tracks，
+  并探测是否有商店详情写权限，输出 `ok`、`store_presence`、`manifest_path`。
 
 ## 4c. Apple 上传专属输入（`apple-upload` action）
 

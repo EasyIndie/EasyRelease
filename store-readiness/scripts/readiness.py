@@ -124,6 +124,24 @@ def check_play(checker, root, configured_locales, min_shots, max_shots, shot_siz
             (1024, 500),
             MAX_IMAGE_BYTES["featureGraphic.png"],
         )
+        tv_banner = os.path.join(images, "tvBanner.png")
+        if os.path.isfile(tv_banner):
+            checker.check_png(
+                tv_banner,
+                f"play/{locale}/images/tvBanner.png",
+                (1280, 720),
+                MAX_IMAGE_BYTES["featureGraphic.png"],
+            )
+        for optional_dir in ("tenInchScreenshots", "tvScreenshots"):
+            optional_path = os.path.join(images, optional_dir)
+            if os.path.isdir(optional_path):
+                for name in sorted(n for n in os.listdir(optional_path) if n.lower().endswith(".png")):
+                    checker.check_png(
+                        os.path.join(optional_path, name),
+                        f"play/{locale}/images/{optional_dir}/{name}",
+                        None,
+                        MAX_IMAGE_BYTES["screenshot"],
+                    )
         shots_dir = os.path.join(images, "phoneScreenshots")
         shots = []
         if os.path.isdir(shots_dir):

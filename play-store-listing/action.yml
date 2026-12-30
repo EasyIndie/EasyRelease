@@ -1,0 +1,124 @@
+name: EasyRelease Play Store Listing
+description: 更新 Google Play 商店详情与图片（listing/icon/feature/screenshots），不构建
+author: EasyIndie
+branding:
+  icon: photo-library
+  color: green
+inputs:
+  package_name:
+    description: Android applicationId
+    required: true
+  language:
+    description: "商店详情语言（BCP-47，如 zh-CN / en-US）"
+    required: false
+    default: zh-CN
+  play_dir:
+    description: "可选 fastlane 风格目录；读取 <play_dir>/<language>/ 下 title.txt / short_description.txt / full_description.txt / images/*"
+    required: false
+    default: ""
+  title:
+    description: "应用标题；留空用现有或 title_file"
+    required: false
+    default: ""
+  title_file:
+    description: "标题文本文件路径"
+    required: false
+    default: ""
+  short_description:
+    description: "简短说明"
+    required: false
+    default: ""
+  short_description_file:
+    description: "简短说明文本文件路径"
+    required: false
+    default: ""
+  full_description:
+    description: "完整说明"
+    required: false
+    default: ""
+  full_description_file:
+    description: "完整说明文本文件路径"
+    required: false
+    default: ""
+  icon:
+    description: "512x512 PNG 图标路径"
+    required: false
+    default: ""
+  feature_graphic:
+    description: "1024x500 PNG 特色图片路径"
+    required: false
+    default: ""
+  phone_screenshots_dir:
+    description: "手机截图目录（PNG）"
+    required: false
+    default: ""
+  ten_inch_screenshots_dir:
+    description: "10 寸平板截图目录（PNG）"
+    required: false
+    default: ""
+  tv_screenshots_dir:
+    description: "Android TV 截图目录（PNG）"
+    required: false
+    default: ""
+  tv_banner:
+    description: "Android TV 商店 banner PNG（1280x720）"
+    required: false
+    default: ""
+  replace_images:
+    description: "上传前先删除该语言同类型旧图片"
+    required: false
+    default: "true"
+  service_account_json:
+    description: "Google Play 服务账号 JSON 内容（原始 JSON 或 base64）"
+    required: true
+  validate_only:
+    description: "只创建 edit 校验后回滚，不 commit"
+    required: false
+    default: "false"
+  dry_run:
+    description: "只做本地校验并生成 manifest，不调用 Google API"
+    required: false
+    default: "false"
+  output_dir:
+    description: "manifest 输出目录；默认 $GITHUB_WORKSPACE/easyrelease"
+    required: false
+    default: ""
+  debug:
+    description: 输出调试信息（不打印凭据）
+    required: false
+    default: "false"
+outputs:
+  manifest_path:
+    description: play-store-listing-manifest.json 路径
+    value: ${{ steps.listing.outputs.manifest_path }}
+  uploaded_count:
+    description: 上传的图片数量
+    value: ${{ steps.listing.outputs.uploaded_count }}
+runs:
+  using: composite
+  steps:
+    - id: listing
+      shell: bash
+      env:
+        EASYRELEASE_PACKAGE_NAME: ${{ inputs.package_name }}
+        EASYRELEASE_LANGUAGE: ${{ inputs.language }}
+        EASYRELEASE_PLAY_DIR: ${{ inputs.play_dir }}
+        EASYRELEASE_TITLE: ${{ inputs.title }}
+        EASYRELEASE_TITLE_FILE: ${{ inputs.title_file }}
+        EASYRELEASE_SHORT_DESCRIPTION: ${{ inputs.short_description }}
+        EASYRELEASE_SHORT_DESCRIPTION_FILE: ${{ inputs.short_description_file }}
+        EASYRELEASE_FULL_DESCRIPTION: ${{ inputs.full_description }}
+        EASYRELEASE_FULL_DESCRIPTION_FILE: ${{ inputs.full_description_file }}
+        EASYRELEASE_ICON: ${{ inputs.icon }}
+        EASYRELEASE_FEATURE_GRAPHIC: ${{ inputs.feature_graphic }}
+        EASYRELEASE_PHONE_SCREENSHOTS_DIR: ${{ inputs.phone_screenshots_dir }}
+        EASYRELEASE_TEN_INCH_SCREENSHOTS_DIR: ${{ inputs.ten_inch_screenshots_dir }}
+        EASYRELEASE_TV_SCREENSHOTS_DIR: ${{ inputs.tv_screenshots_dir }}
+        EASYRELEASE_TV_BANNER: ${{ inputs.tv_banner }}
+        EASYRELEASE_REPLACE_IMAGES: ${{ inputs.replace_images }}
+        EASYRELEASE_PLAY_SERVICE_ACCOUNT_JSON: ${{ inputs.service_account_json }}
+        EASYRELEASE_VALIDATE_ONLY: ${{ inputs.validate_only }}
+        EASYRELEASE_DRY_RUN: ${{ inputs.dry_run }}
+        EASYRELEASE_OUTPUT_DIR: ${{ inputs.output_dir }}
+        EASYRELEASE_DEBUG: ${{ inputs.debug }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/main.sh"

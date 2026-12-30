@@ -28,6 +28,9 @@ Apple(以及后续 Android)发布通用能力的**独立仓库**。业务项目�
 | Apple profile 配置化管理(`apple-profiles`) | ✅ |
 | iOS `.xcarchive` → IPA 导出(`apple-ios-export`) | ✅ |
 | 商店只读检查:`play-version` / `apple-store` | ✅ |
+| Google Play 操作:`play-publish` / `play-store-listing` / `play-auth-check` | ✅ |
+| Apple Mac App Store 打包:`apple-mas-pkg` | ✅ |
+| ASC 版本草稿同步:`asc-versions` | ✅ |
 | 离线商店文案/图片校验:`store-readiness` | ✅ 4 项自测 |
 
 > run、公证 ID、复现命令与未覆盖项统一见 [docs/verification.md](docs/verification.md)。
