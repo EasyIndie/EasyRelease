@@ -1,0 +1,477 @@
+name: Mac App Store Release
+
+# Mac App Store 归档 / 校验 / 上传流水线（reusable，独立于 apple-release.yml）。
+# - 默认只归档 + 导出 + 本地校验 + altool validate；upload 默认 false。
+# - submit 默认 false；只有 submit=true 且通过 environment 审批后才提交审核。
+
+on:
+  workflow_call:
+    inputs:
+      runs_on:
+        description: "runner 标签；默认 xcode-27（含 Xcode 27）"
+        type: string
+        required: false
+        default: xcode-27
+      kit_ref:
+        description: "EasyRelease 的 ref（tag / SHA）；生产建议 pin SHA"
+        type: string
+        required: false
+        default: apple-v0
+      checkout_ref:
+        description: "检出业务仓库的 ref；留空用事件 ref"
+        type: string
+        required: false
+        default: ""
+      app:
+        description: "应用名，用于 artifact 命名"
+        type: string
+        required: true
+      mode:
+        description: "archive（Xcode scheme/target 归档导出）或 pkg（已有 .app + profile 打包）"
+        type: string
+        required: false
+        default: archive
+      project:
+        description: "Xcode 工程路径（.xcodeproj）；留空自动查找仓库根唯一工程"
+        type: string
+        required: false
+        default: ""
+      scheme:
+        description: "Xcode scheme（archive 模式）"
+        type: string
+        required: false
+        default: ""
+      target:
+        description: "Xcode target（scheme 留空时使用）"
+        type: string
+        required: false
+        default: ""
+      configuration:
+        description: "Xcode 构建配置"
+        type: string
+        required: false
+        default: Release
+      bundle_id:
+        description: "Bundle ID；profile_config 模式下必填"
+        type: string
+        required: false
+        default: ""
+      team_id:
+        description: "Team ID；留空用 secrets.APPLE_TEAM_ID"
+        type: string
+        required: false
+        default: ""
+      version:
+        description: "版本号；archive 模式可覆盖 MARKETING_VERSION"
+        type: string
+        required: false
+        default: ""
+      build_number:
+        description: "build 号；archive 模式可覆盖 CURRENT_PROJECT_VERSION"
+        type: string
+        required: false
+        default: ""
+      artifact_path:
+        description: "pkg 模式输入的 .app 路径"
+        type: string
+        required: false
+        default: ""
+      entitlements:
+        description: "pkg 模式输入的 App Sandbox entitlements 路径"
+        type: string
+        required: false
+        default: ""
+      export_method:
+        description: "archive 模式 Xcode 导出方法"
+        type: string
+        required: false
+        default: app-store-connect
+      archive_path:
+        description: "archive 模式输出 .xcarchive 路径"
+        type: string
+        required: false
+        default: ""
+      export_dir:
+        description: "archive 模式导出目录"
+        type: string
+        required: false
+        default: ""
+      archs:
+        description: "归档架构，空格分隔；留空沿用工程配置"
+        type: string
+        required: false
+        default: "arm64 x86_64"
+      profile:
+        description: "MAC_APP_STORE .provisionprofile 路径；留空时可自动使用 profile_config 生成的 profile"
+        type: string
+        required: false
+        default: ""
+      profile_config:
+        description: "可选：apple-profiles 配置 JSON 路径；提供时将生成/复用 App Store profile"
+        type: string
+        required: false
+        default: ""
+      distribution_sha1:
+        description: "profile_config 配套使用的 Apple Distribution 证书 SHA-1"
+        type: string
+        required: false
+        default: ""
+      provisioning_profiles:
+        description: "archive 模式 manual 导出映射，每行 bundle_id=UUID/名称"
+        type: string
+        required: false
+        default: ""
+      build_command:
+        description: "构建命令；留空表示归档/产物已存在"
+        type: string
+        required: false
+        default: ""
+      expected_min_macos:
+        description: "校验期望的最低 macOS 版本"
+        type: string
+        required: false
+        default: ""
+      required_files:
+        description: "校验必须存在的包内相对路径，逗号/换行分隔"
+        type: string
+        required: false
+        default: ""
+      required_entitlements:
+        description: "校验必须为 true 的 entitlements key，逗号/换行分隔"
+        type: string
+        required: false
+        default: "com.apple.security.app-sandbox"
+      require_profile:
+        description: "导出 pkg 缺少 embedded.provisionprofile 时是否失败"
+        type: boolean
+        required: false
+        default: true
+      validate:
+        description: "是否运行 altool --validate-app"
+        type: boolean
+        required: false
+        default: true
+      upload:
+        description: "是否上传到 App Store Connect；默认 false"
+        type: boolean
+        required: false
+        default: false
+      upload_artifact:
+        description: "是否上传 pkg 与 manifest 作为 workflow artifact"
+        type: boolean
+        required: false
+        default: true
+      dry_run:
+        description: "只校验输入并产出 manifest，不签名/上传"
+        type: boolean
+        required: false
+        default: false
+      submit:
+        description: "是否提交审核；默认 false，需 environment 审批"
+        type: boolean
+        required: false
+        default: false
+      submit_environment:
+        description: "submit job 使用的 GitHub Environment（配置 Required reviewers）"
+        type: string
+        required: false
+        default: mac-app-store
+    secrets:
+      APPLE_DISTRIBUTION_P12_BASE64:
+        required: false
+      APPLE_DISTRIBUTION_P12_PASSWORD:
+        required: false
+      APPLE_MAC_INSTALLER_P12_BASE64:
+        required: false
+      APPLE_MAC_INSTALLER_P12_PASSWORD:
+        required: false
+      APPLE_ASC_API_KEY_ID:
+        required: false
+      APPLE_ASC_ISSUER_ID:
+        required: false
+      APPLE_ASC_API_KEY:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+      APPLE_KEYCHAIN_PASSWORD:
+        required: false
+    outputs:
+      pkg_path:
+        description: 生成的 .pkg 绝对路径
+        value: ${{ jobs.release.outputs.pkg_path }}
+      delivery_uuid:
+        description: altool Delivery UUID（如有）
+        value: ${{ jobs.release.outputs.delivery_uuid }}
+      asc_build_id:
+        description: 查询到的 App Store Connect build id（如有）
+        value: ${{ jobs.release.outputs.asc_build_id }}
+      bundle_id:
+        description: 产物 Bundle ID
+        value: ${{ jobs.release.outputs.bundle_id }}
+      version:
+        description: 产物版本号
+        value: ${{ jobs.release.outputs.version }}
+      build_number:
+        description: 产物 build 号
+        value: ${{ jobs.release.outputs.build_number }}
+      manifest_path:
+        description: 主 manifest 路径
+        value: ${{ jobs.release.outputs.manifest_path }}
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ${{ inputs.runs_on }}
+    timeout-minutes: 120
+    outputs:
+      pkg_path: ${{ steps.archive.outputs.pkg_path || steps.pkg.outputs.pkg_path }}
+      delivery_uuid: ${{ steps.upload.outputs.delivery_uuid }}
+      asc_build_id: ${{ steps.build_lookup.outputs.build_id }}
+      bundle_id: ${{ steps.archive.outputs.bundle_id || steps.validate_pkg.outputs.bundle_id }}
+      version: ${{ steps.archive.outputs.version || steps.validate_pkg.outputs.version }}
+      build_number: ${{ steps.archive.outputs.build_number || steps.validate_pkg.outputs.build_number }}
+      manifest_path: ${{ steps.archive.outputs.manifest_path || steps.pkg.outputs.manifest_path }}
+    steps:
+      - name: 检出业务仓库
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.checkout_ref || github.ref }}
+
+      - name: 检出 EasyRelease
+        uses: actions/checkout@v4
+        with:
+          repository: EasyIndie/EasyRelease
+          ref: ${{ inputs.kit_ref }}
+          path: .easyrelease
+          persist-credentials: false
+
+      - name: 校验输入
+        env:
+          MODE: ${{ inputs.mode }}
+          KEYS: ${{ inputs.scheme }}|${{ inputs.target }}
+          ARTIFACT: ${{ inputs.artifact_path }}
+          PROFILE: ${{ inputs.profile }}
+          PROFILE_CONFIG: ${{ inputs.profile_config }}
+          BUNDLE_ID: ${{ inputs.bundle_id }}
+        run: |
+          set -euo pipefail
+          case "$MODE" in
+            archive|pkg) ;;
+            *) echo "::error::mode 只能是 archive 或 pkg，当前:$MODE"; exit 1 ;;
+          esac
+          if [ "$MODE" = "archive" ] && [ "$KEYS" = "|" ]; then
+            echo "::error::archive 模式需要 scheme 或 target"; exit 1
+          fi
+          if [ "$MODE" = "pkg" ]; then
+            [ -n "$ARTIFACT" ] || { echo "::error::pkg 模式需要 artifact_path"; exit 1; }
+            [ -n "$PROFILE" ] || [ -n "$PROFILE_CONFIG" ] || { echo "::error::pkg 模式需要 profile 或 profile_config"; exit 1; }
+          fi
+          if [ -n "$PROFILE_CONFIG" ]; then
+            [ -n "$BUNDLE_ID" ] || { echo "::error::profile_config 需要 bundle_id"; exit 1; }
+          fi
+
+      - name: 构建
+        if: inputs.build_command != ''
+        env:
+          BUILD_COMMAND: ${{ inputs.build_command }}
+        run: bash -c "$BUILD_COMMAND"
+
+      - name: 生成/复用 App Store profile
+        id: profiles
+        if: inputs.profile_config != '' && inputs.profile == '' && !inputs.dry_run
+        uses: ./.easyrelease/apple-profiles
+        with:
+          config: ${{ inputs.profile_config }}
+          distribution: appstore
+          sign_sha1: ${{ inputs.distribution_sha1 }}
+          asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
+          out: ${{ runner.temp }}/mas-profiles
+
+      - name: 解析生成的 profile 路径
+        id: profile_path
+        if: steps.profiles.outputs.manifest_path != ''
+        env:
+          MANIFEST: ${{ steps.profiles.outputs.manifest_path }}
+          BUNDLE_ID: ${{ inputs.bundle_id }}
+        run: |
+          set -euo pipefail
+          python3 - "$MANIFEST" "$BUNDLE_ID" <<'PY' >> "$GITHUB_OUTPUT"
+          import json, sys
+          manifest = json.load(open(sys.argv[1]))
+          bundle_id = sys.argv[2]
+          match = next((p for p in manifest.get("profiles", []) if p.get("identifier") == bundle_id and p.get("distribution") == "appstore"), None)
+          if not match:
+              raise SystemExit(f"profiles manifest 中没有 {bundle_id} 的 appstore profile")
+          print(f"profile_path={match['file']}")
+          PY
+
+      - name: 归档 / 导出 / 本地校验（Xcode）
+        id: archive
+        if: inputs.mode == 'archive'
+        uses: ./.easyrelease/apple-mas-archive
+        with:
+          project: ${{ inputs.project }}
+          scheme: ${{ inputs.scheme }}
+          target: ${{ inputs.target }}
+          configuration: ${{ inputs.configuration }}
+          team_id: ${{ inputs.team_id || secrets.APPLE_TEAM_ID }}
+          archive_path: ${{ inputs.archive_path }}
+          export_dir: ${{ inputs.export_dir }}
+          export_method: ${{ inputs.export_method }}
+          version: ${{ inputs.version }}
+          build_number: ${{ inputs.build_number }}
+          archs: ${{ inputs.archs }}
+          bundle_id: ${{ inputs.bundle_id }}
+          profile: ${{ inputs.profile || steps.profile_path.outputs.profile_path }}
+          provisioning_profiles: ${{ inputs.provisioning_profiles }}
+          entitlements: ${{ inputs.entitlements }}
+          expected_min_macos: ${{ inputs.expected_min_macos }}
+          required_files: ${{ inputs.required_files }}
+          required_entitlements: ${{ inputs.required_entitlements }}
+          require_profile: ${{ inputs.require_profile }}
+          p12_base64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
+          p12_password: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
+          installer_p12_base64: ${{ secrets.APPLE_MAC_INSTALLER_P12_BASE64 }}
+          installer_p12_password: ${{ secrets.APPLE_MAC_INSTALLER_P12_PASSWORD }}
+          keychain_password: ${{ secrets.APPLE_KEYCHAIN_PASSWORD }}
+          asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
+          dry_run: ${{ inputs.dry_run }}
+          output_dir: ${{ github.workspace }}/easyrelease
+
+      - name: 打包 App Store pkg（已有 .app）
+        id: pkg
+        if: inputs.mode == 'pkg'
+        uses: ./.easyrelease/apple-mas-pkg
+        with:
+          app: ${{ inputs.artifact_path }}
+          profile: ${{ inputs.profile || steps.profile_path.outputs.profile_path }}
+          entitlements: ${{ inputs.entitlements }}
+          team_id: ${{ inputs.team_id || secrets.APPLE_TEAM_ID }}
+          p12_base64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
+          p12_password: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
+          installer_p12_base64: ${{ secrets.APPLE_MAC_INSTALLER_P12_BASE64 }}
+          installer_p12_password: ${{ secrets.APPLE_MAC_INSTALLER_P12_PASSWORD }}
+          keychain_password: ${{ secrets.APPLE_KEYCHAIN_PASSWORD }}
+          version: ${{ inputs.version }}
+          output_dir: ${{ github.workspace }}/easyrelease
+          dry_run: ${{ inputs.dry_run }}
+
+      - name: 校验导出的 pkg（pkg 模式）
+        id: validate_pkg
+        if: inputs.mode == 'pkg' && !inputs.dry_run
+        uses: ./.easyrelease/apple-mas-validate
+        with:
+          artifact: ${{ steps.pkg.outputs.pkg_path }}
+          bundle_id: ${{ inputs.bundle_id }}
+          team_id: ${{ inputs.team_id || secrets.APPLE_TEAM_ID }}
+          expected_min_macos: ${{ inputs.expected_min_macos }}
+          archs: ${{ inputs.archs }}
+          required_files: ${{ inputs.required_files }}
+          required_entitlements: ${{ inputs.required_entitlements }}
+          require_profile: ${{ inputs.require_profile }}
+          output_dir: ${{ github.workspace }}/easyrelease
+
+      - name: Validate / Upload to App Store Connect
+        id: upload
+        if: ${{ !inputs.dry_run && (inputs.validate || inputs.upload) }}
+        uses: ./.easyrelease/apple-upload
+        with:
+          artifact: ${{ steps.archive.outputs.pkg_path || steps.pkg.outputs.pkg_path }}
+          platform: osx
+          asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
+          validate: ${{ inputs.validate }}
+          upload: ${{ inputs.upload }}
+          output_dir: ${{ github.workspace }}/easyrelease
+
+      - name: 查询对应的 ASC build
+        id: build_lookup
+        if: ${{ inputs.upload && !inputs.dry_run }}
+        continue-on-error: true
+        uses: ./.easyrelease/apple-store
+        with:
+          mode: builds
+          bundle_id: ${{ inputs.bundle_id }}
+          version: ${{ steps.archive.outputs.version || steps.validate_pkg.outputs.version }}
+          build_number: ${{ steps.archive.outputs.build_number || steps.validate_pkg.outputs.build_number }}
+          platforms: MAC_OS
+          asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
+          output_dir: ${{ github.workspace }}/easyrelease
+
+      - name: 整理上传目录（扁平结构）
+        if: inputs.upload_artifact && !inputs.dry_run && (steps.archive.outputs.pkg_path || steps.pkg.outputs.pkg_path)
+        env:
+          PKG: ${{ steps.archive.outputs.pkg_path || steps.pkg.outputs.pkg_path }}
+          ARCHIVE_MANIFEST: ${{ steps.archive.outputs.manifest_path }}
+          PKG_MANIFEST: ${{ steps.validate_pkg.outputs.manifest_path || steps.pkg.outputs.manifest_path }}
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/easyrelease-mas-upload"
+          rm -rf "$stage"
+          mkdir -p "$stage"
+          cp "$PKG" "$stage/"
+          [ -f "$PKG.sha256" ] && cp "$PKG.sha256" "$stage/"
+          [ -n "$ARCHIVE_MANIFEST" ] && [ -f "$ARCHIVE_MANIFEST" ] && cp "$ARCHIVE_MANIFEST" "$stage/"
+          [ -n "$PKG_MANIFEST" ] && [ -f "$PKG_MANIFEST" ] && cp "$PKG_MANIFEST" "$stage/"
+          for name in apple-upload-manifest.json apple-mas-validate-manifest.json; do
+            [ -f "$GITHUB_WORKSPACE/easyrelease/$name" ] && cp "$GITHUB_WORKSPACE/easyrelease/$name" "$stage/"
+          done
+          ls -la "$stage"
+
+      - name: 上传 pkg 与 manifest
+        if: inputs.upload_artifact && !inputs.dry_run && (steps.archive.outputs.pkg_path || steps.pkg.outputs.pkg_path)
+        uses: actions/upload-artifact@v4
+        with:
+          name: easyrelease-mas-${{ inputs.app }}
+          path: ${{ runner.temp }}/easyrelease-mas-upload
+          if-no-files-found: error
+
+  submit:
+    needs: release
+    if: ${{ inputs.submit && !inputs.dry_run }}
+    environment: ${{ inputs.submit_environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: 检出 EasyRelease
+        uses: actions/checkout@v4
+        with:
+          repository: EasyIndie/EasyRelease
+          ref: ${{ inputs.kit_ref }}
+          path: .easyrelease
+          persist-credentials: false
+
+      - name: 提交前只读检查
+        uses: ./.easyrelease/apple-store
+        with:
+          mode: readiness
+          bundle_id: ${{ inputs.bundle_id }}
+          version: ${{ needs.release.outputs.version }}
+          platforms: MAC_OS
+          asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
+          output_dir: ${{ github.workspace }}/easyrelease-submit
+
+      - name: 提交审核
+        uses: ./.easyrelease/asc-submit
+        with:
+          bundle_id: ${{ inputs.bundle_id }}
+          version: ${{ needs.release.outputs.version }}
+          build_number: ${{ needs.release.outputs.build_number }}
+          platform: MAC_OS
+          asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
+          asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
+          asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
+          output_dir: ${{ github.workspace }}/easyrelease-submit

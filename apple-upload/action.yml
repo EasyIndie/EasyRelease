@@ -56,6 +56,12 @@ outputs:
   uploaded:
     description: 是否完成 altool --upload-app(true/false)
     value: ${{ steps.upload.outputs.uploaded }}
+  delivery_uuid:
+    description: altool 返回的 Delivery UUID（如有）
+    value: ${{ steps.upload.outputs.delivery_uuid }}
+  request_uuid:
+    description: altool 返回的 Request UUID（如有）
+    value: ${{ steps.upload.outputs.request_uuid }}
   manifest_path:
     description: manifest.json 路径
     value: ${{ steps.upload.outputs.manifest_path }}

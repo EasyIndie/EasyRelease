@@ -1,0 +1,207 @@
+name: EasyRelease Apple MAS Archive
+description: 归档 Mac App Store 构建、导出并签名 .pkg，执行本地校验（不上传）
+author: EasyIndie
+branding:
+  icon: archive
+  color: blue
+
+inputs:
+  project:
+    description: "Xcode 工程路径（.xcodeproj）；留空自动查找仓库根唯一 .xcodeproj"
+    required: false
+    default: ""
+  scheme:
+    description: "Xcode scheme；与 target 至少提供一个"
+    required: false
+    default: ""
+  target:
+    description: "Xcode target（scheme 留空时使用）"
+    required: false
+    default: ""
+  configuration:
+    description: "构建配置"
+    required: false
+    default: Release
+  team_id:
+    description: "Apple Team ID"
+    required: true
+  archive_path:
+    description: "输出 .xcarchive 路径；留空写 $GITHUB_WORKSPACE/.build/MAS/<scheme>.xcarchive"
+    required: false
+    default: ""
+  export_dir:
+    description: "导出目录；留空写 $GITHUB_WORKSPACE/.build/MAS/export"
+    required: false
+    default: ""
+  export_method:
+    description: "Xcode 导出方法；默认 app-store-connect"
+    required: false
+    default: app-store-connect
+  version:
+    description: "覆盖 MARKETING_VERSION；留空使用工程配置"
+    required: false
+    default: ""
+  build_number:
+    description: "覆盖 CURRENT_PROJECT_VERSION；留空使用工程配置"
+    required: false
+    default: ""
+  archs:
+    description: "归档架构，空格分隔；留空沿用工程配置"
+    required: false
+    default: "arm64 x86_64"
+  bundle_id:
+    description: "期望的 Bundle ID；也用于手动描述文件映射"
+    required: false
+    default: ""
+  profile:
+    description: "MAC_APP_STORE .provisionprofile 路径；提供时使用 manual 签名，否则 automatic provisioning"
+    required: false
+    default: ""
+  provisioning_profiles:
+    description: "manual 导出映射，每行 bundle_id=UUID/名称；留空时用 profile 与 bundle_id 推导"
+    required: false
+    default: ""
+  entitlements:
+    description: "可选：校验时使用的 entitlements 文件路径（仅校验 plist 有效）"
+    required: false
+    default: ""
+  expected_min_macos:
+    description: "期望的最低 macOS 版本；留空不比对"
+    required: false
+    default: ""
+  required_files:
+    description: "必须存在的包内相对路径，逗号/换行分隔"
+    required: false
+    default: ""
+  required_entitlements:
+    description: "必须为 true 的 entitlements key，逗号/换行分隔"
+    required: false
+    default: "com.apple.security.app-sandbox"
+  require_profile:
+    description: "导出 pkg 缺少 embedded.provisionprofile 时是否失败"
+    required: false
+    default: "true"
+  skip_export:
+    description: "只归档与校验 Archive，不导出 pkg"
+    required: false
+    default: "false"
+  export_only:
+    description: "复用已有 Archive，只导出与复验"
+    required: false
+    default: "false"
+  p12_base64:
+    description: "Apple Distribution 证书(.p12) base64"
+    required: false
+    default: ""
+  p12_password:
+    description: "Apple Distribution .p12 密码"
+    required: false
+    default: ""
+  installer_p12_base64:
+    description: "Mac Installer Distribution 证书(.p12) base64"
+    required: false
+    default: ""
+  installer_p12_password:
+    description: "Mac Installer Distribution .p12 密码"
+    required: false
+    default: ""
+  keychain_password:
+    description: "临时 keychain 密码；留空自动生成"
+    required: false
+    default: ""
+  asc_key_id:
+    description: "App Store Connect API Key ID（automatic signing 与导出认证）"
+    required: false
+    default: ""
+  asc_issuer_id:
+    description: "App Store Connect Issuer ID"
+    required: false
+    default: ""
+  asc_key_p8:
+    description: "App Store Connect API 私钥（PEM 或 base64）"
+    required: false
+    default: ""
+  dry_run:
+    description: "只校验输入并生成 ExportOptions.plist 与 manifest，不归档/导出/导入证书"
+    required: false
+    default: "false"
+  output_dir:
+    description: "manifest 输出目录；默认 $GITHUB_WORKSPACE/easyrelease"
+    required: false
+    default: ""
+  debug:
+    description: "输出调试信息（不打印密钥）"
+    required: false
+    default: "false"
+
+outputs:
+  archive_path:
+    description: 生成的 .xcarchive 绝对路径
+    value: ${{ steps.archive.outputs.archive_path }}
+  pkg_path:
+    description: 导出的 .pkg 绝对路径（dry_run / skip_export 为空）
+    value: ${{ steps.archive.outputs.pkg_path }}
+  sha256:
+    description: 导出 .pkg 的 SHA-256
+    value: ${{ steps.archive.outputs.sha256 }}
+  manifest_path:
+    description: apple-mas-archive-manifest.json 路径
+    value: ${{ steps.archive.outputs.manifest_path }}
+  archive_manifest_path:
+    description: Archive 校验 manifest 路径
+    value: ${{ steps.archive.outputs.archive_manifest_path }}
+  pkg_manifest_path:
+    description: 导出 pkg 校验 manifest 路径
+    value: ${{ steps.archive.outputs.pkg_manifest_path }}
+  bundle_id:
+    description: 产物 Bundle ID
+    value: ${{ steps.archive.outputs.bundle_id }}
+  version:
+    description: 产物版本号
+    value: ${{ steps.archive.outputs.version }}
+  build_number:
+    description: 产物 build 号
+    value: ${{ steps.archive.outputs.build_number }}
+  verified:
+    description: 退出的校验是否通过
+    value: ${{ steps.archive.outputs.verified }}
+
+runs:
+  using: composite
+  steps:
+    - id: archive
+      shell: bash
+      env:
+        EASYRELEASE_PROJECT: ${{ inputs.project }}
+        EASYRELEASE_SCHEME: ${{ inputs.scheme }}
+        EASYRELEASE_TARGET: ${{ inputs.target }}
+        EASYRELEASE_CONFIGURATION: ${{ inputs.configuration }}
+        EASYRELEASE_TEAM_ID: ${{ inputs.team_id }}
+        EASYRELEASE_ARCHIVE_PATH: ${{ inputs.archive_path }}
+        EASYRELEASE_EXPORT_DIR: ${{ inputs.export_dir }}
+        EASYRELEASE_EXPORT_METHOD: ${{ inputs.export_method }}
+        EASYRELEASE_VERSION: ${{ inputs.version }}
+        EASYRELEASE_BUILD_NUMBER: ${{ inputs.build_number }}
+        EASYRELEASE_ARCHS: ${{ inputs.archs }}
+        EASYRELEASE_BUNDLE_ID: ${{ inputs.bundle_id }}
+        EASYRELEASE_MAS_PROFILE: ${{ inputs.profile }}
+        EASYRELEASE_PROVISIONING_PROFILES: ${{ inputs.provisioning_profiles }}
+        EASYRELEASE_ENTITLEMENTS: ${{ inputs.entitlements }}
+        EASYRELEASE_MIN_MACOS: ${{ inputs.expected_min_macos }}
+        EASYRELEASE_REQUIRED_FILES: ${{ inputs.required_files }}
+        EASYRELEASE_REQUIRED_ENTITLEMENTS: ${{ inputs.required_entitlements }}
+        EASYRELEASE_REQUIRE_PROFILE: ${{ inputs.require_profile }}
+        EASYRELEASE_SKIP_EXPORT: ${{ inputs.skip_export }}
+        EASYRELEASE_EXPORT_ONLY: ${{ inputs.export_only }}
+        EASYRELEASE_P12_BASE64: ${{ inputs.p12_base64 }}
+        EASYRELEASE_P12_PASSWORD: ${{ inputs.p12_password }}
+        EASYRELEASE_INSTALLER_P12_BASE64: ${{ inputs.installer_p12_base64 }}
+        EASYRELEASE_INSTALLER_P12_PASSWORD: ${{ inputs.installer_p12_password }}
+        EASYRELEASE_KEYCHAIN_PASSWORD: ${{ inputs.keychain_password }}
+        EASYRELEASE_ASC_KEY_ID: ${{ inputs.asc_key_id }}
+        EASYRELEASE_ASC_ISSUER_ID: ${{ inputs.asc_issuer_id }}
+        EASYRELEASE_ASC_KEY_P8: ${{ inputs.asc_key_p8 }}
+        EASYRELEASE_DRY_RUN: ${{ inputs.dry_run }}
+        EASYRELEASE_OUTPUT_DIR: ${{ inputs.output_dir }}
+        EASYRELEASE_DEBUG: ${{ inputs.debug }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/main.sh"

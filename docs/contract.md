@@ -113,11 +113,25 @@ reusable workflow 额外接受:`build_command`(构建命令,留空表示产物�
   `manage_app_version_and_build_number`、`dry_run`、`output_dir`、`debug`；输出 `ipa_path`、
   `export_options`、`manifest_path`；manifest 为 `apple-ios-export-manifest.json`。
 - `apple-mas-pkg`（`docs/mas.md`）：输入 `app`、`profile`、`entitlements`、`identity`、
-  `installer_identity`、`pkg_id`、`version`、`install_location`、`output`、`dry_run`；
-  嵌 `MAC_APP_STORE` profile、签 App Sandbox app、`productbuild` + `productsign`，输出 `pkg_path`、
-  `sha256`、`manifest_path`。
+  `installer_identity`、可选 `team_id` 与 `p12_base64`/`installer_p12_base64` 证书注入、`pkg_id`、
+  `version`、`install_location`、`output`、`dry_run`；嵌 `MAC_APP_STORE` profile、签 App Sandbox app、
+  `productbuild` + `productsign`，输出 `pkg_path`、`sha256`、`manifest_path`。
+- `apple-mas-archive`（`docs/mas.md`）：输入 `project`、`scheme`/`target`、`configuration`、`team_id`、
+  `archive_path`、`export_dir`、`export_method`、`version`、`build_number`、`archs`、`bundle_id`、
+  `profile`/`provisioning_profiles`、证书与 ASC 凭据、校验参数、`skip_export`、`export_only`、
+  `dry_run`；输出 `archive_path`、`pkg_path`、`sha256`、`manifest_path` 与校验 manifests。
+- `apple-mas-validate`（`docs/mas.md`）：输入 `artifact`、可选期望 `bundle_id`/`version`/`build_number`/
+  `team_id`/`expected_min_macos`/`archs`、`required_entitlements`、`required_files`、`require_profile`；
+  输出 `verified`、`manifest_path`、`bundle_id`、`version`、`build_number`、`signing_authority`、`stage`。
 - `asc-versions`（`docs/mas.md`）：输入 `bundle_id`、`version`、`platforms`、`create_missing`、`asc_*`、
   `dry_run`；把 `PREPARE_FOR_SUBMISSION` 版本草稿版本号对齐到目标版本，输出 `changed`、`manifest_path`。
+- `asc-submit`（`docs/mas.md`）：输入 `bundle_id`、`version`、可选 `build_number`、`platform`、`asc_*`、
+  `dry_run`；核验版本与 build、创建 review submission 并提交；输出 `submitted`、`submission_id`、
+  `version_id`、`build_id`、`manifest_path`。只由 `mas-release.yml` 的 `submit` job 在 environment
+  审批后调用，默认不执行。
+- `apple-upload` 新增输出 `delivery_uuid` / `request_uuid`，manifest 同名字段来自 altool 输出。
+- `apple-store` `builds` 新增可选 `build_number` 过滤与 `build_id`/`build_state` 输出；`require_build`
+  可在过滤不到时失败。
 
 ## 4d. Google Play 专属 action（`docs/play.md`）
 

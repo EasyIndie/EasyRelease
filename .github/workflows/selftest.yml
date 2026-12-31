@@ -31,11 +31,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: bash 语法
-        run: bash -n lib/common.sh apple/scripts/*.sh android/scripts/*.sh apple-upload/scripts/*.sh apple-pkg/scripts/*.sh apple-ios-export/scripts/*.sh apple-mas-pkg/scripts/*.sh play-publish/scripts/*.sh play-store-listing/scripts/*.sh play-auth-check/scripts/*.sh asc-versions/scripts/*.sh scripts/*.sh
+        run: bash -n lib/common.sh apple/scripts/*.sh android/scripts/*.sh apple-upload/scripts/*.sh apple-pkg/scripts/*.sh apple-ios-export/scripts/*.sh apple-mas-pkg/scripts/*.sh apple-mas-archive/scripts/*.sh apple-mas-validate/scripts/*.sh play-publish/scripts/*.sh play-store-listing/scripts/*.sh play-auth-check/scripts/*.sh asc-versions/scripts/*.sh scripts/*.sh
       - name: shellcheck(可选)
         run: |
           if command -v shellcheck >/dev/null 2>&1; then
-            shellcheck -x lib/common.sh apple/scripts/*.sh android/scripts/*.sh apple-upload/scripts/*.sh apple-pkg/scripts/*.sh apple-ios-export/scripts/*.sh apple-mas-pkg/scripts/*.sh play-publish/scripts/*.sh play-store-listing/scripts/*.sh play-auth-check/scripts/*.sh asc-versions/scripts/*.sh scripts/*.sh
+            shellcheck -x lib/common.sh apple/scripts/*.sh android/scripts/*.sh apple-upload/scripts/*.sh apple-pkg/scripts/*.sh apple-ios-export/scripts/*.sh apple-mas-pkg/scripts/*.sh apple-mas-archive/scripts/*.sh apple-mas-validate/scripts/*.sh play-publish/scripts/*.sh play-store-listing/scripts/*.sh play-auth-check/scripts/*.sh asc-versions/scripts/*.sh scripts/*.sh
           else
             echo "shellcheck 未安装,跳过"
           fi
@@ -47,12 +47,12 @@ jobs:
             echo "ruby 未安装,跳过"
           fi
       - name: Python 语法
-        run: python3 -m py_compile lib/*.py apple-profiles/scripts/*.py apple-store/scripts/*.py store-readiness/scripts/*.py asc-versions/scripts/*.py
+        run: python3 -m py_compile lib/*.py apple-profiles/scripts/*.py apple-store/scripts/*.py store-readiness/scripts/*.py asc-versions/scripts/*.py asc-submit/scripts/*.py
       - name: action 元数据
         run: |
           python3 - <<'PY'
           import yaml
-          for p in ("apple/action.yml", "android/action.yml", "apple-upload/action.yml", "apple-pkg/action.yml", "apple-profiles/action.yml", "apple-ios-export/action.yml", "apple-store/action.yml", "play-version/action.yml", "play-publish/action.yml", "play-store-listing/action.yml", "play-auth-check/action.yml", "apple-mas-pkg/action.yml", "asc-versions/action.yml", "store-readiness/action.yml"):
+          for p in ("apple/action.yml", "android/action.yml", "apple-upload/action.yml", "apple-pkg/action.yml", "apple-profiles/action.yml", "apple-ios-export/action.yml", "apple-store/action.yml", "play-version/action.yml", "play-publish/action.yml", "play-store-listing/action.yml", "play-auth-check/action.yml", "apple-mas-pkg/action.yml", "apple-mas-archive/action.yml", "apple-mas-validate/action.yml", "asc-versions/action.yml", "asc-submit/action.yml", "store-readiness/action.yml"):
               d = yaml.safe_load(open(p))
               assert d["runs"]["using"] == "composite", p
               print(p, "inputs:", len(d.get("inputs", {})), "outputs:", len(d.get("outputs", {})))
@@ -257,6 +257,51 @@ jobs:
           set -euo pipefail
           test "${{ steps.profiles.outputs.count }}" = "1"
           python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); assert m["status"]=="dry-run", m' "${{ steps.profiles.outputs.manifest_path }}"
+
+      - name: 造一个假 xcodeproj 供 apple-mas-archive dry-run
+        run: mkdir -p "$RUNNER_TEMP/Fake.xcodeproj"
+      - name: apple-mas-archive dry-run
+        id: mas_archive
+        uses: ./apple-mas-archive
+        with:
+          project: ${{ runner.temp }}/Fake.xcodeproj
+          scheme: Fake
+          team_id: EXAMPLE123
+          bundle_id: com.example.app
+          version: 1.2.3
+          build_number: "7"
+          dry_run: "true"
+          output_dir: ${{ runner.temp }}/mas-archive-out
+      - name: 断言 apple-mas-archive dry-run
+        run: |
+          set -euo pipefail
+          plutil -lint "${{ github.workspace }}/.build/MAS/ExportOptions-Fake.plist"
+          python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); assert m["dry_run"] is True and m["type"]=="mas-archive", m' "${{ steps.mas_archive.outputs.manifest_path }}"
+
+      - name: 造一个假 profile 供 apple-mas-pkg dry-run
+        run: touch "$RUNNER_TEMP/fake.provisionprofile"
+      - name: apple-mas-pkg dry-run
+        id: mas_pkg
+        uses: ./apple-mas-pkg
+        with:
+          app: ${{ env.APP }}
+          profile: ${{ runner.temp }}/fake.provisionprofile
+          dry_run: "true"
+          output_dir: ${{ runner.temp }}/mas-pkg-out
+      - name: 断言 apple-mas-pkg dry-run
+        run: |
+          set -euo pipefail
+          python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); assert m["dry_run"] is True and m["status"]=="dry-run", m' "${{ steps.mas_pkg.outputs.manifest_path }}"
+
+      - name: apple-mas-validate 拒绝 adhoc app
+        id: mas_validate_fail
+        continue-on-error: true
+        uses: ./apple-mas-validate
+        with:
+          artifact: ${{ env.APP }}
+          output_dir: ${{ runner.temp }}/mas-validate-fail
+      - name: 断言 apple-mas-validate 拒绝
+        run: test "${{ steps.mas_validate_fail.outcome }}" = "failure"
 
   store-tools:
     runs-on: ubuntu-24.04

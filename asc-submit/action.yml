@@ -1,0 +1,78 @@
+name: EasyRelease ASC Submit
+description: 校验 App Store Connect 草稿并把版本提交审核（默认关闭，需显式调用）
+author: EasyIndie
+branding:
+  icon: send
+  color: blue
+
+inputs:
+  bundle_id:
+    description: App bundle identifier
+    required: true
+  version:
+    description: 目标版本号（如 1.0.0）
+    required: true
+  build_number:
+    description: 可选：期望已处理完成的 build 号；提供时会核验/关联 build
+    required: false
+    default: ""
+  platform:
+    description: "平台：MAC_OS / IOS"
+    required: false
+    default: MAC_OS
+  asc_key_id:
+    description: App Store Connect API Key ID
+    required: true
+  asc_issuer_id:
+    description: App Store Connect Issuer ID
+    required: true
+  asc_key_p8:
+    description: App Store Connect API 私钥（PEM 或 base64）
+    required: true
+  dry_run:
+    description: 只查询并报告，不修改/不提交
+    required: false
+    default: "false"
+  output_dir:
+    description: "manifest 输出目录；默认 $GITHUB_WORKSPACE/easyrelease"
+    required: false
+    default: ""
+  debug:
+    description: 输出调试信息（不打印密钥或联系人）
+    required: false
+    default: "false"
+
+outputs:
+  submitted:
+    description: 是否已提交审核（dry_run 为 false）
+    value: ${{ steps.submit.outputs.submitted }}
+  submission_id:
+    description: reviewSubmission id（dry_run 为空）
+    value: ${{ steps.submit.outputs.submission_id }}
+  version_id:
+    description: appStoreVersion id
+    value: ${{ steps.submit.outputs.version_id }}
+  build_id:
+    description: 关联的 ASC build id
+    value: ${{ steps.submit.outputs.build_id }}
+  manifest_path:
+    description: asc-submit-manifest.json 路径
+    value: ${{ steps.submit.outputs.manifest_path }}
+
+runs:
+  using: composite
+  steps:
+    - id: submit
+      shell: bash
+      env:
+        EASYRELEASE_BUNDLE_ID: ${{ inputs.bundle_id }}
+        EASYRELEASE_VERSION: ${{ inputs.version }}
+        EASYRELEASE_BUILD_NUMBER: ${{ inputs.build_number }}
+        EASYRELEASE_PLATFORM: ${{ inputs.platform }}
+        EASYRELEASE_ASC_KEY_ID: ${{ inputs.asc_key_id }}
+        EASYRELEASE_ASC_ISSUER_ID: ${{ inputs.asc_issuer_id }}
+        EASYRELEASE_ASC_KEY_P8: ${{ inputs.asc_key_p8 }}
+        EASYRELEASE_DRY_RUN: ${{ inputs.dry_run }}
+        EASYRELEASE_OUTPUT_DIR: ${{ inputs.output_dir }}
+        EASYRELEASE_DEBUG: ${{ inputs.debug }}
+      run: python3 "$GITHUB_ACTION_PATH/scripts/submit.py"

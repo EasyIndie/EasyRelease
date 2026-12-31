@@ -30,6 +30,9 @@ Apple(以及后续 Android)发布通用能力的**独立仓库**。业务项目�
 | 商店只读检查:`play-version` / `apple-store` | ✅ |
 | Google Play 操作:`play-publish` / `play-store-listing` / `play-auth-check` | ✅ |
 | Apple Mac App Store 打包:`apple-mas-pkg` | ✅ |
+| Mac App Store 归档/校验:`apple-mas-archive` / `apple-mas-validate` | ✅（本地实测，CI 待消费方验证） |
+| Mac App Store reusable workflow:`mas-release.yml` | ✅（dry-run/本地链路；真实上传待凭据） |
+| ASC 提交审核:`asc-submit`（默认关闭） | ✅ dry-run；真实提交待测试应用验证 |
 | ASC 版本草稿同步:`asc-versions` | ✅ |
 | 离线商店文案/图片校验:`store-readiness` | ✅ 4 项自测 |
 
@@ -135,6 +138,7 @@ lib/                  共享 shell 函数
 scripts/              本地自测 + 证书健康检查
 .github/workflows/
   apple-release.yml   完整流水线(workflow_call)
+  mas-release.yml     Mac App Store 独立流水线(workflow_call)
   android-release.yml Android 流水线:还原密钥 → 构建 → 校验 → 发布
   selftest.yml        无证书自测(adhoc / dry-run / Android fixture)
 docs/
@@ -180,6 +184,7 @@ docs/
 - [docs/verification.md](docs/verification.md):**唯一验证记录**(run / 公证 ID / 未覆盖项)
 - [docs/contract.md](docs/contract.md):EasyRelease 输入、输出、manifest、版本策略
 - [docs/apple.md](docs/apple.md):Apple 接入、使用方式与排错
+- [docs/mas.md](docs/mas.md):**Mac App Store 归档、校验、上传与提交闸门**
 - [docs/pkg.md](docs/pkg.md):`.pkg` 构建、签名、公证与验证
 - [docs/android.md](docs/android.md):**Android 接入、校验项、凭证与排错**
 - [docs/upload.md](docs/upload.md):**IPA / PKG 校验与上传 App Store Connect**

@@ -13,9 +13,17 @@ inputs:
     description: App 的 bundle identifier
     required: true
   version:
-    description: "可选:readiness 只检查指定版本字符串"
+    description: "可选:readiness 只检查指定版本字符串；builds 按 marketing 版本过滤"
     required: false
     default: ""
+  build_number:
+    description: "可选:builds 按构建号过滤"
+    required: false
+    default: ""
+  require_build:
+    description: "builds 模式下过滤后没有匹配构建时是否失败"
+    required: false
+    default: "false"
   platforms:
     description: "逗号分隔的平台,如 IOS,MAC_OS"
     required: false
@@ -49,6 +57,12 @@ outputs:
   ok:
     description: 查询/检查是否通过(true/false)
     value: ${{ steps.store.outputs.ok }}
+  build_id:
+    description: builds 模式匹配到的 ASC build id（如有）
+    value: ${{ steps.store.outputs.build_id }}
+  build_state:
+    description: builds 模式匹配到的 processingState（如有）
+    value: ${{ steps.store.outputs.build_state }}
 
 runs:
   using: composite
@@ -59,6 +73,8 @@ runs:
         EASYRELEASE_STORE_MODE: ${{ inputs.mode }}
         EASYRELEASE_BUNDLE_ID: ${{ inputs.bundle_id }}
         EASYRELEASE_VERSION: ${{ inputs.version }}
+        EASYRELEASE_BUILD_NUMBER: ${{ inputs.build_number }}
+        EASYRELEASE_REQUIRE_BUILD: ${{ inputs.require_build }}
         EASYRELEASE_PLATFORMS: ${{ inputs.platforms }}
         EASYRELEASE_REQUIRE_PLATFORMS: ${{ inputs.require_platforms }}
         EASYRELEASE_ASC_KEY_ID: ${{ inputs.asc_key_id }}
