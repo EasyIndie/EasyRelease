@@ -25,7 +25,6 @@ ARCHS_INPUT="${EASYRELEASE_ARCHS-arm64 x86_64}"
 BUNDLE_ID_INPUT="${EASYRELEASE_BUNDLE_ID:-}"
 PROFILE_INPUT="${EASYRELEASE_MAS_PROFILE:-}"
 PROFILES_MAP="${EASYRELEASE_PROVISIONING_PROFILES:-}"
-ENTITLEMENTS_INPUT="${EASYRELEASE_ENTITLEMENTS:-}"
 MIN_MACOS="${EASYRELEASE_MIN_MACOS:-}"
 REQUIRED_FILES="${EASYRELEASE_REQUIRED_FILES:-}"
 REQUIRED_ENTITLEMENTS="${EASYRELEASE_REQUIRED_ENTITLEMENTS:-com.apple.security.app-sandbox}"
@@ -92,9 +91,44 @@ if [ -z "$EXPORT_DIR_INPUT" ]; then
 else
   EXPORT_DIR="$(abspath "$EXPORT_DIR_INPUT")"
 fi
-EXPORT_OPTIONS_DIR="$WORKSPACE/.build/MAS"
-EXPORT_OPTIONS="$EXPORT_OPTIONS_DIR/ExportOptions-$NAME_FOR_PATHS.plist"
+EXPORT_OPTIONS="$WORKSPACE/.build/MAS/ExportOptions-$NAME_FOR_PATHS.plist"
 OUT_DIR="${OUTPUT_DIR:-$WORKSPACE/easyrelease}"
+
+write_export_options() {
+  mkdir -p "$(dirname "$EXPORT_OPTIONS")"
+  export EASYRELEASE_PLIST_METHOD="$EXPORT_METHOD"
+  export EASYRELEASE_PLIST_TEAM_ID="$TEAM_ID"
+  export EASYRELEASE_PLIST_SIGNING_STYLE="$SIGNING_STYLE"
+  export EASYRELEASE_PLIST_PROFILES="$PROFILES_MAP"
+  python3 - "$EXPORT_OPTIONS" <<'PYPLIST'
+import os, plistlib, sys
+options = {
+    "method": os.environ["EASYRELEASE_PLIST_METHOD"],
+    "signingStyle": os.environ["EASYRELEASE_PLIST_SIGNING_STYLE"],
+    "teamID": os.environ["EASYRELEASE_PLIST_TEAM_ID"],
+    "uploadSymbols": True,
+    "stripSwiftSymbols": True,
+    "manageAppVersionAndBuildNumber": False,
+}
+profiles = {}
+for raw in os.environ.get("EASYRELEASE_PLIST_PROFILES", "").splitlines():
+    line = raw.strip()
+    if not line or line.startswith("#"):
+        continue
+    if "=" not in line:
+        raise SystemExit(f"provisioning_profiles 行格式应为 bundle_id=specifier: {line}")
+    key, value = line.split("=", 1)
+    key, value = key.strip(), value.strip()
+    if not key or not value:
+        raise SystemExit(f"provisioning_profiles 行不完整: {line}")
+    profiles[key] = value
+if profiles:
+    options["provisioningProfiles"] = profiles
+with open(sys.argv[1], "wb") as handle:
+    plistlib.dump(options, handle)
+PYPLIST
+  plutil -lint "$EXPORT_OPTIONS" >/dev/null
+}
 
 PROFILE=""
 PROFILE_UUID=""
@@ -127,12 +161,6 @@ if [ "$SIGNING_STYLE_INPUT" = "" ] && [ -n "$PROFILE" ]; then
 fi
 if [ "$SIGNING_STYLE" = "manual" ] && { [ -z "$PROFILE" ] && [ -z "$PROFILES_MAP" ]; }; then
   die "manual 签名需要提供 profile 或 provisioning_profiles"
-fi
-
-if [ -n "$ENTITLEMENTS_INPUT" ]; then
-  ENTITLEMENTS_INPUT="$(abspath "$ENTITLEMENTS_INPUT")"
-  [ -f "$ENTITLEMENTS_INPUT" ] || die "entitlements 不存在:$ENTITLEMENTS_INPUT"
-  plutil -lint "$ENTITLEMENTS_INPUT" >/dev/null || die "entitlements 不是有效 plist:$ENTITLEMENTS_INPUT"
 fi
 
 if is_true "$DRY_RUN"; then
@@ -356,39 +384,7 @@ if ! is_true "$DRY_RUN"; then
     fi
   fi
 
-  mkdir -p "$EXPORT_OPTIONS_DIR"
-  export EASYRELEASE_PLIST_METHOD="$EXPORT_METHOD"
-  export EASYRELEASE_PLIST_TEAM_ID="$TEAM_ID"
-  export EASYRELEASE_PLIST_SIGNING_STYLE="$SIGNING_STYLE"
-  export EASYRELEASE_PLIST_PROFILES="$PROFILES_MAP"
-  python3 - "$EXPORT_OPTIONS" <<'PY'
-import os, plistlib, sys
-options = {
-    "method": os.environ["EASYRELEASE_PLIST_METHOD"],
-    "signingStyle": os.environ["EASYRELEASE_PLIST_SIGNING_STYLE"],
-    "teamID": os.environ["EASYRELEASE_PLIST_TEAM_ID"],
-    "uploadSymbols": True,
-    "stripSwiftSymbols": True,
-    "manageAppVersionAndBuildNumber": False,
-}
-profiles = {}
-for raw in os.environ.get("EASYRELEASE_PLIST_PROFILES", "").splitlines():
-    line = raw.strip()
-    if not line or line.startswith("#"):
-        continue
-    if "=" not in line:
-        raise SystemExit(f"provisioning_profiles 行格式应为 bundle_id=specifier: {line}")
-    key, value = line.split("=", 1)
-    key, value = key.strip(), value.strip()
-    if not key or not value:
-        raise SystemExit(f"provisioning_profiles 行不完整: {line}")
-    profiles[key] = value
-if profiles:
-    options["provisioningProfiles"] = profiles
-with open(sys.argv[1], "wb") as handle:
-    plistlib.dump(options, handle)
-PY
-  plutil -lint "$EXPORT_OPTIONS" >/dev/null
+  write_export_options
 
   PKG=""
   PKG_MANIFEST=""
@@ -455,39 +451,7 @@ else
   PKG=""
   PKG_MANIFEST=""
   SHA256=""
-  mkdir -p "$EXPORT_OPTIONS_DIR"
-  export EASYRELEASE_PLIST_METHOD="$EXPORT_METHOD"
-  export EASYRELEASE_PLIST_TEAM_ID="$TEAM_ID"
-  export EASYRELEASE_PLIST_SIGNING_STYLE="$SIGNING_STYLE"
-  export EASYRELEASE_PLIST_PROFILES="$PROFILES_MAP"
-  python3 - "$EXPORT_OPTIONS" <<'PY'
-import os, plistlib, sys
-options = {
-    "method": os.environ["EASYRELEASE_PLIST_METHOD"],
-    "signingStyle": os.environ["EASYRELEASE_PLIST_SIGNING_STYLE"],
-    "teamID": os.environ["EASYRELEASE_PLIST_TEAM_ID"],
-    "uploadSymbols": True,
-    "stripSwiftSymbols": True,
-    "manageAppVersionAndBuildNumber": False,
-}
-profiles = {}
-for raw in os.environ.get("EASYRELEASE_PLIST_PROFILES", "").splitlines():
-    line = raw.strip()
-    if not line or line.startswith("#"):
-        continue
-    if "=" not in line:
-        raise SystemExit(f"provisioning_profiles 行格式应为 bundle_id=specifier: {line}")
-    key, value = line.split("=", 1)
-    key, value = key.strip(), value.strip()
-    if not key or not value:
-        raise SystemExit(f"provisioning_profiles 行不完整: {line}")
-    profiles[key] = value
-if profiles:
-    options["provisioningProfiles"] = profiles
-with open(sys.argv[1], "wb") as handle:
-    plistlib.dump(options, handle)
-PY
-  plutil -lint "$EXPORT_OPTIONS" >/dev/null
+  write_export_options
 fi
 
 mkdir -p "$OUT_DIR"

@@ -61,10 +61,6 @@ inputs:
     description: "manual 导出映射，每行 bundle_id=UUID/名称；留空时用 profile 与 bundle_id 推导"
     required: false
     default: ""
-  entitlements:
-    description: "可选：校验时使用的 entitlements 文件路径（仅校验 plist 有效）"
-    required: false
-    default: ""
   expected_min_macos:
     description: "期望的最低 macOS 版本；留空不比对"
     required: false
@@ -198,7 +194,6 @@ runs:
         EASYRELEASE_BUNDLE_ID: ${{ inputs.bundle_id }}
         EASYRELEASE_MAS_PROFILE: ${{ inputs.profile }}
         EASYRELEASE_PROVISIONING_PROFILES: ${{ inputs.provisioning_profiles }}
-        EASYRELEASE_ENTITLEMENTS: ${{ inputs.entitlements }}
         EASYRELEASE_MIN_MACOS: ${{ inputs.expected_min_macos }}
         EASYRELEASE_REQUIRED_FILES: ${{ inputs.required_files }}
         EASYRELEASE_REQUIRED_ENTITLEMENTS: ${{ inputs.required_entitlements }}

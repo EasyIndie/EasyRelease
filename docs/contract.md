@@ -118,8 +118,8 @@ reusable workflow 额外接受:`build_command`(构建命令,留空表示产物�
   `productbuild` + `productsign`，输出 `pkg_path`、`sha256`、`manifest_path`。
 - `apple-mas-archive`（`docs/mas.md`）：输入 `project`、`scheme`/`target`、`configuration`、`team_id`、
   `archive_path`、`export_dir`、`export_method`、`version`、`build_number`、`archs`、`bundle_id`、
-  `profile`/`provisioning_profiles`、证书与 ASC 凭据、校验参数、`skip_export`、`export_only`、
-  `dry_run`；输出 `archive_path`、`pkg_path`、`sha256`、`manifest_path` 与校验 manifests。
+  `profile`/`provisioning_profiles`、`signing_style`、证书与 ASC 凭据、校验参数、`skip_export`、
+  `export_only`、`dry_run`；输出 `archive_path`、`pkg_path`、`sha256`、`manifest_path` 与校验 manifests。
 - `apple-mas-validate`（`docs/mas.md`）：输入 `artifact`、可选期望 `bundle_id`/`version`/`build_number`/
   `team_id`/`expected_min_macos`/`archs`、`required_entitlements`、`required_files`、`require_profile`；
   输出 `verified`、`manifest_path`、`bundle_id`、`version`、`build_number`、`signing_authority`、`stage`。

@@ -356,7 +356,6 @@ jobs:
           profile: ${{ inputs.profile || steps.profile_secret.outputs.profile_path || steps.profile_path.outputs.profile_path }}
           signing_style: ${{ inputs.signing_style }}
           provisioning_profiles: ${{ inputs.provisioning_profiles }}
-          entitlements: ${{ inputs.entitlements }}
           expected_min_macos: ${{ inputs.expected_min_macos }}
           required_files: ${{ inputs.required_files }}
           required_entitlements: ${{ inputs.required_entitlements }}
