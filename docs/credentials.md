@@ -20,10 +20,9 @@
 > EasyRelease `v0.6.3+` 对 `.pkg` 会自动按 Installer 身份查找。
 
 > **Mac App Store 渠道使用不同的证书**：app 用 Apple Distribution，pkg 用
-> Mac Installer Distribution；EasyRelease `mas-release.yml` 读取
-> `APPLE_DISTRIBUTION_P12_BASE64` / `APPLE_DISTRIBUTION_P12_PASSWORD` 与
-> `APPLE_MAC_INSTALLER_P12_BASE64` / `APPLE_MAC_INSTALLER_P12_PASSWORD`，不要用
-> Developer ID 证书替代。详见 [mas.md](mas.md)。
+> Mac Installer Distribution；automatic 归档还可用 `APPLE_DEVELOPMENT_P12_BASE64` /
+> `APPLE_DEVELOPMENT_P12_PASSWORD` 注入 Apple Development 证书。profile 可用
+> `APPLE_MAS_PROFILE_BASE64` 注入（推荐）。不要用 Developer ID 证书替代。详见 [mas.md](mas.md)。
 
 ## 2. 前置:开发者账号与 Team ID
 

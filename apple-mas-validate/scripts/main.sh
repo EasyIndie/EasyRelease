@@ -54,6 +54,11 @@ entitlement_raw() {
   /usr/libexec/PlistBuddy -c "Print :$2" "$1" 2>/dev/null || true
 }
 
+profile_value() {
+  # profile 里的 team/app-id/expiry 字段用 ":" 分隔，避免点号被 plutil 当成 keypath。
+  /usr/libexec/PlistBuddy -c "Print :$2" "$1" 2>/dev/null || true
+}
+
 norm_list() {
   # 逗号或换行分隔 -> 每行一个，去除首尾空白与空项。
   printf '%s\n' "${1:-}" | tr ',' '\n' | while IFS= read -r line; do
@@ -296,9 +301,9 @@ if [ -f "$PROFILE" ]; then
   security cms -D -i "$PROFILE" >"$PROFILE_PLIST" 2>/dev/null || die "无法解析 embedded.provisionprofile"
   PROFILE_NAME="$(plist_raw "$PROFILE_PLIST" Name)"
   PROFILE_TEAM="$(plist_raw "$PROFILE_PLIST" TeamIdentifier.0)"
-  PROFILE_APP_ID="$(plist_raw "$PROFILE_PLIST" Entitlements.application-identifier)"
+  PROFILE_APP_ID="$(profile_value "$PROFILE_PLIST" Entitlements:com.apple.application-identifier)"
   PROFILE_EXPIRY="$(plist_raw "$PROFILE_PLIST" ExpirationDate)"
-  PROFILE_GET_TASK_ALLOW="$(plist_raw "$PROFILE_PLIST" Entitlements.get-task-allow)"
+  PROFILE_GET_TASK_ALLOW="$(profile_value "$PROFILE_PLIST" Entitlements:get-task-allow)"
   PROFILE_STATUS="present"
   [ -n "$PROFILE_NAME" ] && printf '  名称：%s\n' "$PROFILE_NAME"
   [ -n "$PROFILE_APP_ID" ] && printf '  application-identifier：%s\n' "$PROFILE_APP_ID"

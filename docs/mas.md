@@ -19,8 +19,7 @@ jobs:
       team_id: ${{ secrets.APPLE_TEAM_ID }}
       version: 1.2.0
       build_number: ${{ github.run_number }}
-      profile_config: release/apple-bundles.json
-      distribution_sha1: ${{ vars.APPLE_DISTRIBUTION_SHA1 }}
+      signing_style: automatic
       expected_min_macos: "13.0"
       required_files: Contents/Resources/Rules/manifest.json,Contents/Resources/PrivacyInfo.xcprivacy
       required_entitlements: com.apple.security.app-sandbox,com.apple.security.network.client
@@ -34,9 +33,14 @@ jobs:
 - `mode: archive`：`apple-mas-archive` 归档/导出 `.pkg` 并自动做两次 `apple-mas-validate`。
 - `mode: pkg`：先用构建命令产出 `.app`，再复用 `apple-mas-pkg` 签 app + 生成签名 `.pkg`，
   最后用 `apple-mas-validate` 校验 pkg 内的 app。
-- `profile_config`（可选）复用 `apple-profiles` 生成 `MAC_APP_STORE` profile，并以 manual signing
-  归档；不提供 profile 时走 Xcode automatic provisioning（需要 runner 上有对应签名身份或
-  `APPLE_ASC_API_KEY_*`）。
+- profile 来源优先级：`profile` 输入路径、`APPLE_MAS_PROFILE_BASE64` secret、可选
+  `profile_config`（写入 `apple-profiles` 输出目录并解析）。
+- 使用 `APPLE_MAS_PROFILE_BASE64` + `signing_style: automatic` 时，同时通过
+  `APPLE_DEVELOPMENT_P12_*` 注入 Apple Development 证书；Xcode 自动签名归档，再用 Apple
+  Distribution + Mac Installer Distribution 导出签名 pkg。Team API Key 没有 Admin 权限时
+  `POST /profiles` 会返回 403，因此不能依赖 `apple-profiles` 现场创建 profile，应提前生成并保存
+  profile secret。
+- 不提供 profile 时走 Xcode automatic provisioning（需要 runner 上有对应签名身份或 ASC 凭据）。
 - `validate: true`（默认）调用 `altool --validate-app`；`upload: false`（默认）不上传。
 - `upload: true` 才会调用 `altool --upload-app` 并在成功后只读查询 ASC build id。
 - `submit: false`（默认）不创建审核提交；只有 `submit: true` 且 `release` 成功、并且
@@ -50,6 +54,8 @@ jobs:
 |---|---|
 | `APPLE_DISTRIBUTION_P12_BASE64` / `APPLE_DISTRIBUTION_P12_PASSWORD` | Apple Distribution 证书 |
 | `APPLE_MAC_INSTALLER_P12_BASE64` / `APPLE_MAC_INSTALLER_P12_PASSWORD` | Mac Installer Distribution 证书 |
+| `APPLE_DEVELOPMENT_P12_BASE64` / `APPLE_DEVELOPMENT_P12_PASSWORD` | 可选：Apple Development 证书（automatic 归档） |
+| `APPLE_MAS_PROFILE_BASE64` | 可选：`MAC_APP_STORE` `.provisionprofile` base64（推荐，不依赖 API 创建 profile） |
 | `APPLE_ASC_API_KEY_ID` / `APPLE_ASC_ISSUER_ID` / `APPLE_ASC_API_KEY` | automatic signing 与 `altool`/ASC |
 | `APPLE_TEAM_ID` | 未显式传 `team_id` 时使用 |
 | `APPLE_KEYCHAIN_PASSWORD` | 可选：临时 keychain 密码 |
@@ -68,7 +74,7 @@ jobs:
 
 输入 `project` / `scheme` / `target` / `configuration` / `team_id` / `archive_path` / `export_dir` /
 `export_method` / `version` / `build_number` / `archs` / `bundle_id` / `profile` /
-`provisioning_profiles` / `entitlements` / `expected_min_macos` / `required_files` /
+`provisioning_profiles` / `signing_style` / `expected_min_macos` / `required_files` /
 `required_entitlements` / `require_profile` / `skip_export` / `export_only` / 证书与 ASC 凭据 /
 `dry_run` / `output_dir` / `debug`。
 
