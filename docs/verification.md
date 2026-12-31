@@ -34,7 +34,7 @@
 | `apple-mas-archive` + `apple-mas-validate` 本地归档/导出/校验 | 本地 2026-12-31 用临时 keychain 对 EasyAPIClock 1.0.0 (6) 跑 archive → export pkg → validate | — | — | ✅ Archive/导出 pkg 与 pkg 内 app 校验通过（未上传） |
 | `apple-mas-archive` / `apple-mas-validate` / `apple-mas-pkg` dry-run 与失败路径 | `scripts/local-selftest.sh`（30 项） | 本地 2026-12-31 | — | ✅ |
 | `apple-mas-validate` 对历史真机 Archive | 2026-12-31 对本地 `Gudeng-1.0.0 (4).xcarchive` 校验 | — | — | ✅ Bundle/版本/架构/entitlements/必需文件通过 |
-| `mas-release.yml` reusable workflow | 本地 action 验证通过；真实 CI 归档/上传待消费方凭据与前几次运行 | — | — | ⏳ CI 未验证 |
+| `mas-release.yml` 真实 CI 归档/校验/上传 | EasyAPIClock `mas-release.yml` run [52941922413](https://github.com/EasyIndie/EasyAPIClock/actions/runs/52941922413)（1.0.0 build 6，upload=true） | — | Delivery UUID `875b0193-5085-4fa8-bdb4-4f8dfd8bc201` | ✅ 上传成功；ASC build 6 VALID，TestFlight internalBuildState=IN_BETA_TESTING |
 | `asc-submit` | 仅静态检查/离线 selftest；未对真实 ASC 提交 | — | — | ⏳ 未真实验证，默认关闭 |
 
 ## 2. 关键细节

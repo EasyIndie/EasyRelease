@@ -214,7 +214,7 @@ on:
         description: altool Delivery UUID（如有）
         value: ${{ jobs.release.outputs.delivery_uuid }}
       asc_build_id:
-        description: 查询到的 App Store Connect build id（如有）
+        description: 上传对应的 App Store Connect build id（当前取 altool Delivery UUID）
         value: ${{ jobs.release.outputs.asc_build_id }}
       bundle_id:
         description: 产物 Bundle ID
@@ -239,7 +239,7 @@ jobs:
     outputs:
       pkg_path: ${{ steps.archive.outputs.pkg_path || steps.pkg.outputs.pkg_path }}
       delivery_uuid: ${{ steps.upload.outputs.delivery_uuid }}
-      asc_build_id: ${{ steps.build_lookup.outputs.build_id }}
+      asc_build_id: ${{ steps.upload.outputs.delivery_uuid }}
       bundle_id: ${{ steps.archive.outputs.bundle_id || steps.validate_pkg.outputs.bundle_id }}
       version: ${{ steps.archive.outputs.version || steps.validate_pkg.outputs.version }}
       build_number: ${{ steps.archive.outputs.build_number || steps.validate_pkg.outputs.build_number }}
@@ -418,22 +418,6 @@ jobs:
           asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
           validate: ${{ inputs.validate }}
           upload: ${{ inputs.upload }}
-          output_dir: ${{ github.workspace }}/easyrelease
-
-      - name: 查询对应的 ASC build
-        id: build_lookup
-        if: ${{ inputs.upload && !inputs.dry_run }}
-        continue-on-error: true
-        uses: ./.easyrelease/apple-store
-        with:
-          mode: builds
-          bundle_id: ${{ inputs.bundle_id }}
-          version: ${{ steps.archive.outputs.version || steps.validate_pkg.outputs.version }}
-          build_number: ${{ steps.archive.outputs.build_number || steps.validate_pkg.outputs.build_number }}
-          platforms: MAC_OS
-          asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
-          asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
-          asc_key_p8: ${{ secrets.APPLE_ASC_API_KEY }}
           output_dir: ${{ github.workspace }}/easyrelease
 
       - name: 整理上传目录（扁平结构）
