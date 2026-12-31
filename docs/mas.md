@@ -46,7 +46,8 @@ jobs:
 - `submit: false`（默认）不创建审核提交；只有 `submit: true` 且 `release` 成功、并且
   `environment`（默认 `mac-app-store`）Required reviewers 批准后才运行 `asc-submit`。
 - 输出：`pkg_path`、`delivery_uuid`、`asc_build_id`、`bundle_id`、`version`、`build_number`、
-  `manifest_path`。
+  `manifest_path`。上传成功后 `asc_build_id` 取 altool `Delivery UUID`；2026-12-31 实测该值与
+  App Store Connect build id 一致（build 6：`875b0193-5085-4fa8-bdb4-4f8dfd8bc201`），无需等待构建处理完成。
 
 ### 必需 secrets（名称与 EasyIndie 组织一致）
 
