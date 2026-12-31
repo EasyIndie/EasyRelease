@@ -1,0 +1,98 @@
+name: EasyRelease Apple MAS Validate
+description: 本地校验 Mac App Store 构建产物（.app / .xcarchive / .pkg），不联网、不上传
+author: EasyIndie
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  artifact:
+    description: 待校验的 .app / .xcarchive / .pkg 路径
+    required: true
+  bundle_id:
+    description: 期望的 Bundle ID；留空只要求 Info.plist 中存在
+    required: false
+    default: ""
+  version:
+    description: 期望的版本号；留空不比对
+    required: false
+    default: ""
+  build_number:
+    description: 期望的 build 号；留空不比对
+    required: false
+    default: ""
+  team_id:
+    description: 期望的 Apple Team ID；留空不比对
+    required: false
+    default: ""
+  expected_min_macos:
+    description: 期望的最低 macOS 版本（如 13.0）；留空不比对
+    required: false
+    default: ""
+  archs:
+    description: 必须包含的架构，空格分隔（如 "arm64 x86_64"）；留空跳过
+    required: false
+    default: "arm64 x86_64"
+  required_entitlements:
+    description: 必须为 true 的 entitlements key，逗号/换行分隔；留空跳过
+    required: false
+    default: "com.apple.security.app-sandbox"
+  required_files:
+    description: 必须存在的包内相对路径，逗号/换行分隔（如 Contents/Resources/Rules/manifest.json）
+    required: false
+    default: ""
+  require_profile:
+    description: store 阶段产物缺少 embedded.provisionprofile 时是否失败（TestFlight 重签构建除外）
+    required: false
+    default: "false"
+  output_dir:
+    description: manifest 输出目录；默认 $GITHUB_WORKSPACE/easyrelease
+    required: false
+    default: ""
+  debug:
+    description: 输出调试信息
+    required: false
+    default: "false"
+
+outputs:
+  verified:
+    description: 校验是否通过（失败时 action 以非零退出）
+    value: ${{ steps.validate.outputs.verified }}
+  manifest_path:
+    description: apple-mas-validate-manifest.json 路径
+    value: ${{ steps.validate.outputs.manifest_path }}
+  bundle_id:
+    description: 产物中的 Bundle ID
+    value: ${{ steps.validate.outputs.bundle_id }}
+  version:
+    description: 产物中的版本号
+    value: ${{ steps.validate.outputs.version }}
+  build_number:
+    description: 产物中的 build 号
+    value: ${{ steps.validate.outputs.build_number }}
+  signing_authority:
+    description: 主应用签名证书的第一条 Authority
+    value: ${{ steps.validate.outputs.signing_authority }}
+  stage:
+    description: 推导出的校验阶段（archive / store）
+    value: ${{ steps.validate.outputs.stage }}
+
+runs:
+  using: composite
+  steps:
+    - id: validate
+      shell: bash
+      env:
+        EASYRELEASE_VALIDATE_ARTIFACT: ${{ inputs.artifact }}
+        EASYRELEASE_BUNDLE_ID: ${{ inputs.bundle_id }}
+        EASYRELEASE_VERSION: ${{ inputs.version }}
+        EASYRELEASE_BUILD_NUMBER: ${{ inputs.build_number }}
+        EASYRELEASE_TEAM_ID: ${{ inputs.team_id }}
+        EASYRELEASE_MIN_MACOS: ${{ inputs.expected_min_macos }}
+        EASYRELEASE_ARCHS: ${{ inputs.archs }}
+        EASYRELEASE_REQUIRED_ENTITLEMENTS: ${{ inputs.required_entitlements }}
+        EASYRELEASE_REQUIRED_FILES: ${{ inputs.required_files }}
+        EASYRELEASE_REQUIRE_PROFILE: ${{ inputs.require_profile }}
+        EASYRELEASE_OUTPUT_DIR: ${{ inputs.output_dir }}
+        EASYRELEASE_DEBUG: ${{ inputs.debug }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/main.sh"

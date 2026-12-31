@@ -19,6 +19,12 @@
 > `.pkg` 的签名身份必须是 **Developer ID Installer**,不能用 Application 证书。
 > EasyRelease `v0.6.3+` 对 `.pkg` 会自动按 Installer 身份查找。
 
+> **Mac App Store 渠道使用不同的证书**：app 用 Apple Distribution，pkg 用
+> Mac Installer Distribution；EasyRelease `mas-release.yml` 读取
+> `APPLE_DISTRIBUTION_P12_BASE64` / `APPLE_DISTRIBUTION_P12_PASSWORD` 与
+> `APPLE_MAC_INSTALLER_P12_BASE64` / `APPLE_MAC_INSTALLER_P12_PASSWORD`，不要用
+> Developer ID 证书替代。详见 [mas.md](mas.md)。
+
 ## 2. 前置:开发者账号与 Team ID
 
 1. 加入 **Apple Developer Program**(付费)。

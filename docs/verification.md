@@ -31,6 +31,11 @@
 | `apple-ios-export` 真实导出 | EasyNet `ios-release.yml` | [52010410700](https://github.com/EasyIndie/EasyNet/actions/runs/52010410700) | — | ✅ EXPORT SUCCEEDED |
 | `apple` / `apple-pkg` 真实公证与 PKG | EasyNet `macos-release.yml` | [52018693396](https://github.com/EasyIndie/EasyNet/actions/runs/52018693396) | app `657d6ad7-91db-4581-ae19-b9ca0e81e7e2` / pkg `a21d06fe-ee3a-4e28-8c0d-92fcf508b244` | ✅ Accepted / Gatekeeper |
 | Android 双证书校验真实构建 | EasyNet `android-release.yml` | [52009231594](https://github.com/EasyIndie/EasyNet/actions/runs/52009231594) / [52009831483](https://github.com/EasyIndie/EasyNet/actions/runs/52009831483) | — | ✅ APK/AAB 指纹分别匹配 |
+| `apple-mas-archive` + `apple-mas-validate` 本地归档/导出/校验 | 本地 2026-12-31 用临时 keychain 对 EasyAPIClock 1.0.0 (6) 跑 archive → export pkg → validate | — | — | ✅ Archive/导出 pkg 与 pkg 内 app 校验通过（未上传） |
+| `apple-mas-archive` / `apple-mas-validate` / `apple-mas-pkg` dry-run 与失败路径 | `scripts/local-selftest.sh`（30 项） | 本地 2026-12-31 | — | ✅ |
+| `apple-mas-validate` 对历史真机 Archive | 2026-12-31 对本地 `Gudeng-1.0.0 (4).xcarchive` 校验 | — | — | ✅ Bundle/版本/架构/entitlements/必需文件通过 |
+| `mas-release.yml` reusable workflow | 本地 action 验证通过；真实 CI 归档/上传待消费方凭据与前几次运行 | — | — | ⏳ CI 未验证 |
+| `asc-submit` | 仅静态检查/离线 selftest；未对真实 ASC 提交 | — | — | ⏳ 未真实验证，默认关闭 |
 
 ## 2. 关键细节
 
@@ -110,5 +115,6 @@ gh workflow run credential-health.yml -R EasyIndie/EasyRelease
 
 - 真实 tag 触发的 `gh release create`
 - `.pkg` 的 ad-hoc 模式（设计上不支持；`.pkg` 必须用 Installer 证书）
-- `apple-upload` 真实调用 `altool --validate-app` / `--upload-app`（需要 Apple 凭据与服务）
+- `apple-upload` 真实调用 `altool --validate-app` / `--upload-app`（需要 Apple 凭据与服务；`mas-release.yml` 的门禁逻辑已在本地验证，CI 真实上传待消费方凭据）
+- `asc-submit` 真实提交审核（未在真实 ASC 上验证，默认不在 workflow 开启）
 - Android 真实发布流水线（由消费方仓库的真发版流程覆盖）

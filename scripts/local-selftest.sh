@@ -222,6 +222,58 @@ else
   bad "apple-profiles dry-run 执行失败"
 fi
 
+echo "== apple-mas-archive dry-run =="
+mkdir -p "$TMP/Fake.xcodeproj"
+MAS_OUT="$TMP/mas-archive.txt"
+if env GITHUB_OUTPUT="$MAS_OUT" GITHUB_WORKSPACE="$TMP" RUNNER_TEMP="$TMP" \
+  EASYRELEASE_PROJECT="$TMP/Fake.xcodeproj" EASYRELEASE_SCHEME="Fake" \
+  EASYRELEASE_TEAM_ID=EXAMPLE123 EASYRELEASE_BUNDLE_ID=com.example.app \
+  EASYRELEASE_VERSION=1.2.3 EASYRELEASE_BUILD_NUMBER=7 \
+  EASYRELEASE_DRY_RUN=true EASYRELEASE_OUTPUT_DIR="$TMP/mas-archive-out" \
+  bash "$ROOT/apple-mas-archive/scripts/main.sh" >/dev/null; then
+  MAS_M="$(sed -n 's/^manifest_path=//p' "$MAS_OUT")"
+  if plutil -lint "$TMP/.build/MAS/ExportOptions-Fake.plist" >/dev/null && \
+    python3 - "$MAS_M" <<'PYMANIFEST'
+import json, sys
+m = json.load(open(sys.argv[1]))
+assert m["dry_run"] is True and m["type"] == "mas-archive", m
+PYMANIFEST
+  then
+    ok "apple-mas-archive dry-run"
+  else
+    bad "apple-mas-archive manifest / ExportOptions"
+  fi
+else
+  bad "apple-mas-archive dry-run 执行失败"
+fi
+
+echo "== apple-mas-pkg dry-run =="
+: > "$TMP/fake.provisionprofile"
+PKG_DRY_OUT="$TMP/mas-pkg-dry.txt"
+if env GITHUB_OUTPUT="$PKG_DRY_OUT" GITHUB_WORKSPACE="$TMP" RUNNER_TEMP="$TMP" \
+  EASYRELEASE_APP="$APP" EASYRELEASE_MAS_PROFILE="$TMP/fake.provisionprofile" \
+  EASYRELEASE_DRY_RUN=true EASYRELEASE_OUTPUT_DIR="$TMP/mas-pkg-dry" \
+  bash "$ROOT/apple-mas-pkg/scripts/main.sh" >/dev/null; then
+  PKG_DRY_M="$(sed -n 's/^manifest_path=//p' "$PKG_DRY_OUT")"
+  python3 - "$PKG_DRY_M" <<'PYMANIFEST'
+import json, sys
+m = json.load(open(sys.argv[1]))
+assert m["dry_run"] is True and m["status"] == "dry-run", m
+PYMANIFEST
+  ok "apple-mas-pkg dry-run"
+else
+  bad "apple-mas-pkg dry-run 执行失败"
+fi
+
+echo "== apple-mas-validate 拒绝 adhoc app =="
+if env GITHUB_WORKSPACE="$TMP" RUNNER_TEMP="$TMP" \
+  EASYRELEASE_VALIDATE_ARTIFACT="$APP" EASYRELEASE_OUTPUT_DIR="$TMP/mas-validate-fail" \
+  bash "$ROOT/apple-mas-validate/scripts/main.sh" >/dev/null 2>&1; then
+  bad "adhoc app 应被 apple-mas-validate 拒绝"
+else
+  ok "adhoc app 按预期被拒绝"
+fi
+
 echo "== 失败路径 =="
 if run_action "$TMP/missing.txt" EASYRELEASE_ARTIFACT="$TMP/nope.app" EASYRELEASE_MODE=adhoc >/dev/null 2>&1; then
   bad "缺产物应失败"

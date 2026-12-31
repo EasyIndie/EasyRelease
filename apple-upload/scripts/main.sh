@@ -23,7 +23,9 @@ WORKSPACE="${GITHUB_WORKSPACE:-$PWD}"
 RUNNER_TEMP_DIR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
 
 KEY_DIR=""
+LOG_DIR=""
 cleanup() {
+  if [ -n "$LOG_DIR" ]; then rm -rf "$LOG_DIR"; fi
   if [ -n "$KEY_DIR" ]; then rm -rf "$KEY_DIR"; fi
   easyrelease_cleanup_temp
 }
@@ -75,6 +77,8 @@ end_note
 
 VALIDATED=""
 UPLOADED=false
+DELIVERY_UUID=""
+REQUEST_UUID=""
 STATUS="ok"
 
 if is_true "$DRY_RUN"; then
@@ -116,18 +120,26 @@ else
     fi
   fi
 
+  LOG_DIR="$(mktemp -d "$RUNNER_TEMP_DIR/easyrelease-altool.XXXXXX")"
+  LOG_FILE="$LOG_DIR/altool.log"
+
   if is_true "$DO_VALIDATE"; then
     note "验证($KIND / $PLATFORM)"
-    xcrun altool --validate-app -f "$ARTIFACT" "${ALT_AUTH[@]}"
+    xcrun altool --validate-app -f "$ARTIFACT" "${ALT_AUTH[@]}" 2>&1 | tee -a "$LOG_FILE"
     VALIDATED="true"
     end_note
   fi
 
   if is_true "$DO_UPLOAD"; then
     note "上传($KIND / $PLATFORM)"
-    xcrun altool --upload-app -f "$ARTIFACT" "${ALT_AUTH[@]}"
+    xcrun altool --upload-app -f "$ARTIFACT" "${ALT_AUTH[@]}" 2>&1 | tee -a "$LOG_FILE"
     UPLOADED=true
     end_note
+  fi
+
+  if [ -f "$LOG_FILE" ]; then
+    DELIVERY_UUID="$(sed -n 's/.*[Dd]elivery UUID:[[:space:]]*//p' "$LOG_FILE" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]].*$//' -e "s/['\"]//g" | head -n 1)"
+    REQUEST_UUID="$(sed -n 's/.*[Rr]equest UUID:[[:space:]]*//p' "$LOG_FILE" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]].*$//' -e "s/['\"]//g" | head -n 1)"
   fi
 fi
 
@@ -152,6 +164,8 @@ cat > "$MANIFEST" <<EOF
   "dry_run": $(json_bool "$DRY_RUN"),
   "validated": $(if [ "$VALIDATED" = "true" ]; then echo true; else echo false; fi),
   "uploaded": $(json_bool "$UPLOADED"),
+  "delivery_uuid": "$(json_escape "$DELIVERY_UUID")",
+  "request_uuid": "$(json_escape "$REQUEST_UUID")",
   "sha256": "$(json_escape "$SHA")",
   "toolchain": {
     "xcode": "$(json_escape "$XCODE_VERSION")"
@@ -164,6 +178,8 @@ write_output artifact "$ARTIFACT"
 write_output platform "$PLATFORM"
 write_output validated "$VALIDATED"
 write_output uploaded "$UPLOADED"
+write_output delivery_uuid "$DELIVERY_UUID"
+write_output request_uuid "$REQUEST_UUID"
 write_output manifest_path "$MANIFEST"
 
 {

@@ -21,8 +21,9 @@
 
 > 生产环境请 pin 到实际发布后的不可变 tag 或 commit SHA,不要长期使用浮动别名。
 >
-> 输出:`artifact`、`platform`、`validated`、`uploaded`、`manifest_path`
-(`apple-upload-manifest.json`)。
+> 输出:`artifact`、`platform`、`validated`、`uploaded`、`delivery_uuid`、`request_uuid`、
+`manifest_path`(`apple-upload-manifest.json`)。`delivery_uuid` / `request_uuid` 从 altool 输出解析，
+没有对应行时为空。
 
 说明:
 - `.pkg` 上传到 Mac App Store 时平台类型是 `osx`;`.ipa` 是 `ios`。

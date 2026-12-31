@@ -33,7 +33,7 @@
 ```
 
 - `mode: builds`:列出最近构建的 platform / marketing / build / processingState / uploaded /
-  expired / expiration。
+  expired / expiration；可按 `version` / `build_number` 过滤，输出匹配的 `build_id` 与 `build_state`。
 - `mode: readiness`:检查 `PREPARE_FOR_SUBMISSION` 版本是否缺审核联系人、build、本地化
   description/supportUrl;缺项时 exit 1。只输出缺项字段名,不打印联系人值。
 - 只读,不 attach build、不提交审核、不改元数据或 availability。

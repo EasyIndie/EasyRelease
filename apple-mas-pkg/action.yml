@@ -16,11 +16,37 @@ inputs:
     required: false
     default: ""
   identity:
-    description: "- Apple Distribution 签名身份（名称或 SHA-1）"
-    required: true
+    description: "Apple Distribution 签名身份（名称或 SHA-1）；提供 p12_base64 时可留空自动查找"
+    required: false
+    default: ""
   installer_identity:
-    description: "- Mac Installer Distribution 签名身份（名称或 SHA-1）"
-    required: true
+    description: "Mac Installer Distribution 签名身份（名称或 SHA-1）；提供 installer_p12_base64 时可留空自动查找"
+    required: false
+    default: ""
+  team_id:
+    description: "Apple Team ID；自动查找签名身份时用于匹配"
+    required: false
+    default: ""
+  p12_base64:
+    description: "可选：Apple Distribution 证书(.p12) base64；导入临时 keychain"
+    required: false
+    default: ""
+  p12_password:
+    description: "可选：Apple Distribution .p12 密码"
+    required: false
+    default: ""
+  installer_p12_base64:
+    description: "可选：Mac Installer Distribution 证书(.p12) base64；导入同一临时 keychain"
+    required: false
+    default: ""
+  installer_p12_password:
+    description: "可选：Mac Installer Distribution .p12 密码"
+    required: false
+    default: ""
+  keychain_password:
+    description: "临时 keychain 密码；留空自动生成"
+    required: false
+    default: ""
   pkg_id:
     description: "PKG identifier；留空用 <CFBundleIdentifier>.pkg"
     required: false
@@ -70,6 +96,12 @@ runs:
         EASYRELEASE_ENTITLEMENTS: ${{ inputs.entitlements }}
         EASYRELEASE_IDENTITY: ${{ inputs.identity }}
         EASYRELEASE_INSTALLER_IDENTITY: ${{ inputs.installer_identity }}
+        EASYRELEASE_TEAM_ID: ${{ inputs.team_id }}
+        EASYRELEASE_P12_BASE64: ${{ inputs.p12_base64 }}
+        EASYRELEASE_P12_PASSWORD: ${{ inputs.p12_password }}
+        EASYRELEASE_INSTALLER_P12_BASE64: ${{ inputs.installer_p12_base64 }}
+        EASYRELEASE_INSTALLER_P12_PASSWORD: ${{ inputs.installer_p12_password }}
+        EASYRELEASE_KEYCHAIN_PASSWORD: ${{ inputs.keychain_password }}
         EASYRELEASE_PKG_ID: ${{ inputs.pkg_id }}
         EASYRELEASE_VERSION: ${{ inputs.version }}
         EASYRELEASE_INSTALL_LOCATION: ${{ inputs.install_location }}

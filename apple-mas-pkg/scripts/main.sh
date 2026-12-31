@@ -3,12 +3,19 @@
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../../lib/common.sh"
+source "$SCRIPT_DIR/../../apple/scripts/import-cert.sh"
 
 APP="$(abspath "${EASYRELEASE_APP:-}")"
 PROFILE="$(abspath "${EASYRELEASE_MAS_PROFILE:-}")"
 ENTITLEMENTS="${EASYRELEASE_ENTITLEMENTS:-}"
 IDENTITY="${EASYRELEASE_IDENTITY:-}"
 INSTALLER_IDENTITY="${EASYRELEASE_INSTALLER_IDENTITY:-}"
+TEAM_ID="${EASYRELEASE_TEAM_ID:-}"
+P12_BASE64="${EASYRELEASE_P12_BASE64:-}"
+P12_PASSWORD="${EASYRELEASE_P12_PASSWORD:-}"
+INSTALLER_P12_BASE64="${EASYRELEASE_INSTALLER_P12_BASE64:-}"
+INSTALLER_P12_PASSWORD="${EASYRELEASE_INSTALLER_P12_PASSWORD:-}"
+KEYCHAIN_PASSWORD="${EASYRELEASE_KEYCHAIN_PASSWORD:-}"
 PKG_ID="${EASYRELEASE_PKG_ID:-}"
 VERSION="${EASYRELEASE_VERSION:-}"
 INSTALL_LOCATION="${EASYRELEASE_INSTALL_LOCATION:-/Applications}"
@@ -16,6 +23,16 @@ OUTPUT_INPUT="${EASYRELEASE_OUTPUT:-}"
 OUTPUT_DIR="${EASYRELEASE_OUTPUT_DIR:-}"
 DRY_RUN="${EASYRELEASE_DRY_RUN:-false}"
 WORKSPACE="${GITHUB_WORKSPACE:-$PWD}"
+RUNNER_TEMP="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+export RUNNER_TEMP
+TMP_DIR=""
+
+cleanup() {
+  if [ -n "$TMP_DIR" ]; then rm -rf "$TMP_DIR"; fi
+  easyrelease_cleanup_keychain
+  easyrelease_cleanup_temp
+}
+trap cleanup EXIT
 
 [ -d "$APP" ] && [[ "$APP" == *.app ]] || die "app 必须是一个 .app 目录: $APP"
 [ -f "$PROFILE" ] || die "MAC_APP_STORE profile 不存在: $PROFILE"
@@ -25,13 +42,35 @@ if [ -n "$ENTITLEMENTS" ]; then
   plutil -lint "$ENTITLEMENTS" >/dev/null
 fi
 if ! is_true "$DRY_RUN"; then
-  [ -n "$IDENTITY" ] || die "identity 不能为空"
-  [ -n "$INSTALLER_IDENTITY" ] || die "installer_identity 不能为空"
   [ "$(uname -s)" = "Darwin" ] || die "apple-mas-pkg 只能在 macOS 上执行"
   require_cmd codesign
   require_cmd productbuild
   require_cmd productsign
   require_cmd pkgutil
+  if [ -n "$P12_BASE64" ]; then
+    [ -n "$P12_PASSWORD" ] || die "p12_base64 需要同时提供 p12_password"
+    if [ -z "$KEYCHAIN_PASSWORD" ]; then
+      KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
+    fi
+    easyrelease_import_cert "$P12_BASE64" "$P12_PASSWORD" "$KEYCHAIN_PASSWORD"
+    if [ -n "$INSTALLER_P12_BASE64" ]; then
+      [ -n "$INSTALLER_P12_PASSWORD" ] || die "installer_p12_base64 需要同时提供 installer_p12_password"
+      easyrelease_import_additional_cert "$INSTALLER_P12_BASE64" "$INSTALLER_P12_PASSWORD" "$KEYCHAIN_PASSWORD"
+    fi
+    security set-key-partition-list -S apple-tool:,apple:,codesign:,productsign: -s \
+      -k "$KEYCHAIN_PASSWORD" "$EASYRELEASE_KEYCHAIN" >/dev/null 2>&1 || true
+    if [ -z "$IDENTITY" ]; then
+      IDENTITY="$(easyrelease_find_identity "$TEAM_ID" "Apple Distribution")"
+    fi
+    if [ -z "$INSTALLER_IDENTITY" ]; then
+      INSTALLER_IDENTITY="$(security find-identity -v "$EASYRELEASE_KEYCHAIN" \
+        | sed -n 's/.*"\(Mac Installer Distribution: .*\)"/\1/p; s/.*"\(3rd Party Mac Developer Installer: .*\)"/\1/p' \
+        | if [ -n "$TEAM_ID" ]; then grep -F "($TEAM_ID)" || true; else cat; fi \
+        | head -n 1)"
+    fi
+  fi
+  [ -n "$IDENTITY" ] || die "identity 不能为空"
+  [ -n "$INSTALLER_IDENTITY" ] || die "installer_identity 不能为空"
 fi
 [[ "$INSTALL_LOCATION" == /* ]] || die "install_location 必须以 / 开头"
 INFO="$APP/Contents/Info.plist"
@@ -76,7 +115,6 @@ if ! is_true "$DRY_RUN"; then
   chmod -R a+rX "$APP"
   codesign --verify --deep --strict --verbose=2 "$APP" >/dev/null
   TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/easyrelease-mas-pkg.XXXXXX")"
-  trap 'rm -rf "$TMP_DIR"' EXIT
   UNSIGNED="$TMP_DIR/$(basename "$OUT_PKG" .pkg)-unsigned.pkg"
   productbuild --component "$APP" "$INSTALL_LOCATION" --identifier "$PKG_ID" --version "$VERSION" "$UNSIGNED"
   productsign --timestamp --sign "$INSTALLER_IDENTITY" "$UNSIGNED" "$OUT_PKG"

@@ -126,6 +126,8 @@ def main():
         if item.strip()
     ]
     version_filter = os.environ.get("EASYRELEASE_VERSION", "").strip()
+    build_filter = os.environ.get("EASYRELEASE_BUILD_NUMBER", "").strip()
+    require_build = is_true(os.environ.get("EASYRELEASE_REQUIRE_BUILD", "false"))
     require_platforms = is_true(os.environ.get("EASYRELEASE_REQUIRE_PLATFORMS", "true"))
     workspace = os.environ.get("GITHUB_WORKSPACE", os.getcwd())
     out_dir = os.environ.get("EASYRELEASE_OUTPUT_DIR", "") or os.path.join(
@@ -140,8 +142,24 @@ def main():
         app_id = app["id"]
         if mode == "builds":
             builds = list_builds(client, app_id)
-            ok = True
-            data = {"builds": builds}
+            matched = [
+                row
+                for row in builds
+                if (not version_filter or row["marketing"] == version_filter)
+                and (not build_filter or row["build"] == build_filter)
+            ]
+            selected = matched[0] if matched else None
+            ok = not (require_build and not selected)
+            build_id = selected["id"] if selected else ""
+            build_state = selected["state"] if selected else ""
+            data = {
+                "builds": builds,
+                "matched_builds": matched,
+                "filter_version": version_filter,
+                "filter_build_number": build_filter,
+                "build_id": build_id,
+                "build_state": build_state,
+            }
             for row in builds:
                 print(
                     f"build {row['id']} | platform {row['platform']} | "
@@ -149,6 +167,8 @@ def main():
                     f"state {row['state']} | uploaded {row['uploaded']} | "
                     f"expired {row['expired']} | expires {row['expiration']}"
                 )
+            if selected:
+                print(f"matched build: {selected['id']} ({selected['marketing']} / {selected['build']})")
         else:
             rows, seen = readiness(client, app_id, platforms, version_filter)
             missing_any = any(row["missing"] for row in rows)
@@ -157,6 +177,8 @@ def main():
             data = {
                 "drafts": rows,
                 "missingPlatforms": missing_platforms,
+                "build_id": "",
+                "build_state": "",
             }
             print(json.dumps(data, ensure_ascii=False, sort_keys=True))
     finally:
@@ -181,6 +203,8 @@ def main():
         with open(output, "a", encoding="utf-8") as handle:
             handle.write(f"manifest_path={manifest_path}\n")
             handle.write(f"ok={'true' if ok else 'false'}\n")
+            handle.write(f"build_id={data.get('build_id', '')}\n")
+            handle.write(f"build_state={data.get('build_state', '')}\n")
     print(f"完成: {manifest_path}")
     if not ok:
         raise SystemExit(1)
