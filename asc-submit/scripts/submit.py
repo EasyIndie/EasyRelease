@@ -104,38 +104,6 @@ try:
     if attached_build:
         build_id = attached_build["id"]
 
-    if build_number:
-        build = find_build(client, app_id, version_string, build_number)
-        if not build:
-            die(
-                f"找不到 {version_string} ({build_number}) 的 VALID build；"
-                "请等待 App Store Connect 处理完成"
-            )
-        build_state = build.get("attributes", {}).get("processingState", "")
-        if build_state != "VALID":
-            die(f"build {build_number} 当前状态为 {build_state}，尚未 VALID")
-        build_id = build["id"]
-        if not attached_build or attached_build["id"] != build_id:
-            actions.append({"step": "attach-build", "build_id": build_id})
-            if not dry_run:
-                client.call(
-                    "PATCH",
-                    f"/appStoreVersions/{version_id}",
-                    {
-                        "data": {
-                            "type": "appStoreVersions",
-                            "id": version_id,
-                            "relationships": {
-                                "build": {
-                                    "data": {"type": "builds", "id": build_id}
-                                }
-                            },
-                        }
-                    },
-                )
-    if not build_id:
-        die("版本还没有关联 build；请传 build_number 并等待构建处理完成")
-
     existing = []
     try:
         existing = client.get_all(
@@ -165,6 +133,37 @@ try:
         if not dry_run:
             die(f"版本状态已是 {state}，不重复提交")
     else:
+        if build_number:
+            build = find_build(client, app_id, version_string, build_number)
+            if not build:
+                die(
+                    f"找不到 {version_string} ({build_number}) 的 VALID build；"
+                    "请等待 App Store Connect 处理完成"
+                )
+            build_state = build.get("attributes", {}).get("processingState", "")
+            if build_state != "VALID":
+                die(f"build {build_number} 当前状态为 {build_state}，尚未 VALID")
+            build_id = build["id"]
+            if not attached_build or attached_build["id"] != build_id:
+                actions.append({"step": "attach-build", "build_id": build_id})
+                if not dry_run:
+                    client.call(
+                        "PATCH",
+                        f"/appStoreVersions/{version_id}",
+                        {
+                            "data": {
+                                "type": "appStoreVersions",
+                                "id": version_id,
+                                "relationships": {
+                                    "build": {
+                                        "data": {"type": "builds", "id": build_id}
+                                    }
+                                },
+                            }
+                        },
+                    )
+        if not build_id:
+            die("版本还没有关联 build；请传 build_number 并等待构建处理完成")
         actions.append({"step": "create-review-submission"})
         if not dry_run:
             created = client.call(
