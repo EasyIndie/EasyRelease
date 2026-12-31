@@ -168,6 +168,8 @@ docs/
 | `apple-v0.7.0` | 新增 `apple-upload`(IPA/PKG 校验与上传 App Store Connect)与平台规则快照 |
 | `apple-v0.8.0` | 预签名/多证书/系统扩展签名、`apple-pkg`、`apple-profiles`、`apple-ios-export` |
 | `apple-v0.9.0` | 只读 `apple-store` 与离线 `store-readiness` |
+| `apple-v0.10.0` | Google Play 发布/列表/鉴权、`apple-mas-pkg`、`asc-versions` |
+| `apple-v0.11.0` | Mac App Store 归档/校验/独立 reusable workflow 与受控 `asc-submit` |
 | `apple-v0` | 浮动别名,只用于试用 |
 | `android-v0.1.0` | Android 首个版本:**只校验不签名**(APK/AAB + manifest) |
 | `android-v0.2.0` | 增加 `mode=sign`:未签名产物现场补签(zipalign + apksigner / jarsigner) |
