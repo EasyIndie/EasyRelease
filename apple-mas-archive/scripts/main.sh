@@ -36,6 +36,9 @@ P12_BASE64="${EASYRELEASE_P12_BASE64:-}"
 P12_PASSWORD="${EASYRELEASE_P12_PASSWORD:-}"
 INSTALLER_P12_BASE64="${EASYRELEASE_INSTALLER_P12_BASE64:-}"
 INSTALLER_P12_PASSWORD="${EASYRELEASE_INSTALLER_P12_PASSWORD:-}"
+DEVELOPMENT_P12_BASE64="${EASYRELEASE_DEVELOPMENT_P12_BASE64:-}"
+DEVELOPMENT_P12_PASSWORD="${EASYRELEASE_DEVELOPMENT_P12_PASSWORD:-}"
+SIGNING_STYLE_INPUT="${EASYRELEASE_SIGNING_STYLE:-}"
 KEYCHAIN_PASSWORD="${EASYRELEASE_KEYCHAIN_PASSWORD:-}"
 ASC_KEY_ID="${EASYRELEASE_ASC_KEY_ID:-}"
 ASC_ISSUER_ID="${EASYRELEASE_ASC_ISSUER_ID:-}"
@@ -104,7 +107,7 @@ if [ -n "$PROFILE_INPUT" ]; then
     easyrelease_temp "$PROFILE_PLIST"
     security cms -D -i "$PROFILE" >"$PROFILE_PLIST" 2>/dev/null || die "无法解析 profile:$PROFILE"
     PROFILE_UUID="$(plutil -extract UUID raw -o - "$PROFILE_PLIST" 2>/dev/null || true)"
-    PROFILE_APP_ID="$(plutil -extract Entitlements.application-identifier raw -o - "$PROFILE_PLIST" 2>/dev/null || true)"
+    PROFILE_APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$PROFILE_PLIST" 2>/dev/null || true)"
     [ -n "$PROFILE_UUID" ] || die "profile 缺少 UUID"
     if [ -n "$BUNDLE_ID_INPUT" ] && [ -n "$PROFILE_APP_ID" ]; then
       case "$PROFILE_APP_ID" in
@@ -114,8 +117,17 @@ if [ -n "$PROFILE_INPUT" ]; then
     fi
   fi
 fi
-SIGNING_STYLE="automatic"
-[ -n "$PROFILE" ] && SIGNING_STYLE="manual"
+case "$SIGNING_STYLE_INPUT" in
+  ""|auto|automatic) SIGNING_STYLE="automatic" ;;
+  manual) SIGNING_STYLE="manual" ;;
+  *) die "signing_style 只能是 automatic 或 manual，当前:$SIGNING_STYLE_INPUT" ;;
+esac
+if [ "$SIGNING_STYLE_INPUT" = "" ] && [ -n "$PROFILE" ]; then
+  SIGNING_STYLE="manual"
+fi
+if [ "$SIGNING_STYLE" = "manual" ] && { [ -z "$PROFILE" ] && [ -z "$PROFILES_MAP" ]; }; then
+  die "manual 签名需要提供 profile 或 provisioning_profiles"
+fi
 
 if [ -n "$ENTITLEMENTS_INPUT" ]; then
   ENTITLEMENTS_INPUT="$(abspath "$ENTITLEMENTS_INPUT")"
@@ -136,6 +148,9 @@ else
     if ! is_true "$SKIP_EXPORT" && [ -n "$INSTALLER_P12_BASE64" ] && [ -z "$INSTALLER_P12_PASSWORD" ]; then
       die "installer_p12_base64 需要同时提供 installer_p12_password"
     fi
+  fi
+  if [ -n "$DEVELOPMENT_P12_BASE64" ] && [ -z "$DEVELOPMENT_P12_PASSWORD" ]; then
+    die "development_p12_base64 需要同时提供 development_p12_password"
   fi
   if [ -z "$P12_BASE64" ]; then
     if security find-identity -v -p codesigning 2>/dev/null | grep -Eq 'Apple Distribution|3rd Party Mac Developer Application'; then
@@ -183,6 +198,9 @@ if ! is_true "$DRY_RUN"; then
     easyrelease_import_cert "$P12_BASE64" "$P12_PASSWORD" "$KEYCHAIN_PASSWORD"
     if [ -n "$INSTALLER_P12_BASE64" ]; then
       easyrelease_import_additional_cert "$INSTALLER_P12_BASE64" "$INSTALLER_P12_PASSWORD" "$KEYCHAIN_PASSWORD"
+    fi
+    if [ -n "$DEVELOPMENT_P12_BASE64" ]; then
+      easyrelease_import_additional_cert "$DEVELOPMENT_P12_BASE64" "$DEVELOPMENT_P12_PASSWORD" "$KEYCHAIN_PASSWORD"
     fi
     security set-key-partition-list -S apple-tool:,apple:,codesign:,productsign: -s \
       -k "$KEYCHAIN_PASSWORD" "$EASYRELEASE_KEYCHAIN" >/dev/null 2>&1 || true

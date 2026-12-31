@@ -102,7 +102,12 @@ on:
         required: false
         default: "arm64 x86_64"
       profile:
-        description: "MAC_APP_STORE .provisionprofile 路径；留空时可自动使用 profile_config 生成的 profile"
+        description: "MAC_APP_STORE .provisionprofile 路径；留空时可用 profile secret 或 profile_config"
+        type: string
+        required: false
+        default: ""
+      signing_style:
+        description: "可选：manual 或 automatic；留空时提供 profile 为 manual，否则 automatic"
         type: string
         required: false
         default: ""
@@ -184,6 +189,12 @@ on:
       APPLE_MAC_INSTALLER_P12_BASE64:
         required: false
       APPLE_MAC_INSTALLER_P12_PASSWORD:
+        required: false
+      APPLE_DEVELOPMENT_P12_BASE64:
+        required: false
+      APPLE_DEVELOPMENT_P12_PASSWORD:
+        required: false
+      APPLE_MAS_PROFILE_BASE64:
         required: false
       APPLE_ASC_API_KEY_ID:
         required: false
@@ -278,9 +289,25 @@ jobs:
           BUILD_COMMAND: ${{ inputs.build_command }}
         run: bash -c "$BUILD_COMMAND"
 
+      - name: 注入 profile secret
+        id: profile_secret
+        env:
+          PROFILE_B64: ${{ secrets.APPLE_MAS_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PROFILE_B64:-}" ]; then
+            echo "profile_path=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/mas-profile"
+          printf '%s' "$PROFILE_B64" | openssl base64 -d -A > "$RUNNER_TEMP/mas-profile/app.provisionprofile"
+          chmod 600 "$RUNNER_TEMP/mas-profile/app.provisionprofile"
+          [ -s "$RUNNER_TEMP/mas-profile/app.provisionprofile" ] || { echo "::error::APPLE_MAS_PROFILE_BASE64 解码失败"; exit 1; }
+          echo "profile_path=$RUNNER_TEMP/mas-profile/app.provisionprofile" >> "$GITHUB_OUTPUT"
+
       - name: 生成/复用 App Store profile
         id: profiles
-        if: inputs.profile_config != '' && inputs.profile == '' && !inputs.dry_run
+        if: inputs.profile_config != '' && inputs.profile == '' && steps.profile_secret.outputs.profile_path == '' && !inputs.dry_run
         uses: ./.easyrelease/apple-profiles
         with:
           config: ${{ inputs.profile_config }}
@@ -326,7 +353,8 @@ jobs:
           build_number: ${{ inputs.build_number }}
           archs: ${{ inputs.archs }}
           bundle_id: ${{ inputs.bundle_id }}
-          profile: ${{ inputs.profile || steps.profile_path.outputs.profile_path }}
+          profile: ${{ inputs.profile || steps.profile_secret.outputs.profile_path || steps.profile_path.outputs.profile_path }}
+          signing_style: ${{ inputs.signing_style }}
           provisioning_profiles: ${{ inputs.provisioning_profiles }}
           entitlements: ${{ inputs.entitlements }}
           expected_min_macos: ${{ inputs.expected_min_macos }}
@@ -337,6 +365,8 @@ jobs:
           p12_password: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
           installer_p12_base64: ${{ secrets.APPLE_MAC_INSTALLER_P12_BASE64 }}
           installer_p12_password: ${{ secrets.APPLE_MAC_INSTALLER_P12_PASSWORD }}
+          development_p12_base64: ${{ secrets.APPLE_DEVELOPMENT_P12_BASE64 }}
+          development_p12_password: ${{ secrets.APPLE_DEVELOPMENT_P12_PASSWORD }}
           keychain_password: ${{ secrets.APPLE_KEYCHAIN_PASSWORD }}
           asc_key_id: ${{ secrets.APPLE_ASC_API_KEY_ID }}
           asc_issuer_id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
@@ -350,7 +380,7 @@ jobs:
         uses: ./.easyrelease/apple-mas-pkg
         with:
           app: ${{ inputs.artifact_path }}
-          profile: ${{ inputs.profile || steps.profile_path.outputs.profile_path }}
+          profile: ${{ inputs.profile || steps.profile_secret.outputs.profile_path || steps.profile_path.outputs.profile_path }}
           entitlements: ${{ inputs.entitlements }}
           team_id: ${{ inputs.team_id || secrets.APPLE_TEAM_ID }}
           p12_base64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}

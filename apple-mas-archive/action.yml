@@ -105,6 +105,18 @@ inputs:
     description: "Mac Installer Distribution .p12 密码"
     required: false
     default: ""
+  development_p12_base64:
+    description: "可选：Apple Development 证书(.p12) base64；automatic 归档签名时导入"
+    required: false
+    default: ""
+  development_p12_password:
+    description: "可选：Apple Development .p12 密码"
+    required: false
+    default: ""
+  signing_style:
+    description: "可选：manual 或 automatic；留空时提供 profile 为 manual，否则 automatic"
+    required: false
+    default: ""
   keychain_password:
     description: "临时 keychain 密码；留空自动生成"
     required: false
@@ -197,6 +209,9 @@ runs:
         EASYRELEASE_P12_PASSWORD: ${{ inputs.p12_password }}
         EASYRELEASE_INSTALLER_P12_BASE64: ${{ inputs.installer_p12_base64 }}
         EASYRELEASE_INSTALLER_P12_PASSWORD: ${{ inputs.installer_p12_password }}
+        EASYRELEASE_DEVELOPMENT_P12_BASE64: ${{ inputs.development_p12_base64 }}
+        EASYRELEASE_DEVELOPMENT_P12_PASSWORD: ${{ inputs.development_p12_password }}
+        EASYRELEASE_SIGNING_STYLE: ${{ inputs.signing_style }}
         EASYRELEASE_KEYCHAIN_PASSWORD: ${{ inputs.keychain_password }}
         EASYRELEASE_ASC_KEY_ID: ${{ inputs.asc_key_id }}
         EASYRELEASE_ASC_ISSUER_ID: ${{ inputs.asc_issuer_id }}
