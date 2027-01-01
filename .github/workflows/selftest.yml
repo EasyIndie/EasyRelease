@@ -29,7 +29,7 @@ jobs:
   syntax:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: bash 语法
         run: bash -n lib/common.sh apple/scripts/*.sh android/scripts/*.sh apple-upload/scripts/*.sh apple-pkg/scripts/*.sh apple-ios-export/scripts/*.sh apple-mas-pkg/scripts/*.sh apple-mas-archive/scripts/*.sh apple-mas-validate/scripts/*.sh play-publish/scripts/*.sh play-store-listing/scripts/*.sh play-auth-check/scripts/*.sh asc-versions/scripts/*.sh scripts/*.sh
       - name: shellcheck(可选)
@@ -62,7 +62,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 造一个最小 .app
         run: |
@@ -307,7 +307,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Offline store readiness selftest
         run: bash scripts/local-selftest-store.sh
 
@@ -316,9 +316,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"

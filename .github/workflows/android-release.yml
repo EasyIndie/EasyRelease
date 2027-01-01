@@ -195,19 +195,19 @@ jobs:
 
     steps:
       - name: 检出业务仓库
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.checkout_ref || github.ref }}
 
       - name: 检出 EasyRelease
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: EasyIndie/EasyRelease
           ref: ${{ inputs.kit_ref }}
           path: .easyrelease
           persist-credentials: false
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: ${{ inputs.java_version }}
@@ -312,7 +312,7 @@ jobs:
 
       - name: 上传产物与 manifest
         if: inputs.upload_artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: easyrelease-${{ inputs.app }}
           path: ${{ runner.temp }}/easyrelease-upload

@@ -99,6 +99,7 @@ jobs:
 - `get-task-allow`：Archive 仅告警，store 阶段直接失败。
 - `embedded.provisionprofile`：团队、application-identifier、到期时间、`get-task-allow`；
   TestFlight 系统重签构建允许没有 profile。`require_profile: true` 时 store 阶段缺失即失败。
+  Archive 阶段未嵌入 profile 仅输出提示（导出 pkg 时会使用商店分发描述文件），不作为 warning 注解。
 - 只读取产物，不联网、不上传；输出 `apple-mas-validate-manifest.json`。
 
 ### `apple-mas-pkg`

@@ -246,12 +246,12 @@ jobs:
       manifest_path: ${{ steps.archive.outputs.manifest_path || steps.pkg.outputs.manifest_path }}
     steps:
       - name: 检出业务仓库
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.checkout_ref || github.ref }}
 
       - name: 检出 EasyRelease
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: EasyIndie/EasyRelease
           ref: ${{ inputs.kit_ref }}
@@ -442,7 +442,7 @@ jobs:
 
       - name: 上传 pkg 与 manifest
         if: inputs.upload_artifact && !inputs.dry_run && (steps.archive.outputs.pkg_path || steps.pkg.outputs.pkg_path)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: easyrelease-mas-${{ inputs.app }}
           path: ${{ runner.temp }}/easyrelease-mas-upload
@@ -458,7 +458,7 @@ jobs:
       contents: read
     steps:
       - name: 检出 EasyRelease
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: EasyIndie/EasyRelease
           ref: ${{ inputs.kit_ref }}

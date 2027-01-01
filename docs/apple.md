@@ -66,7 +66,7 @@ jobs:
   sign:
     runs-on: xcode-27
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash tools/bundle.sh
       - uses: EasyIndie/EasyRelease/apple@apple-v0.4.0
         id: sign

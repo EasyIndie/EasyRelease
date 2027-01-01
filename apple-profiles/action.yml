@@ -2,7 +2,7 @@ name: EasyRelease Apple Profiles
 description: 按配置幂等创建/复用 Apple Bundle ID、capability 与 provisioning profiles(Developer ID / Mac App Store / iOS)
 author: EasyIndie
 branding:
-  icon: key
+  icon: lock
   color: blue
 
 inputs:

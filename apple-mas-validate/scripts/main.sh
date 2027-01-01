@@ -340,7 +340,7 @@ elif [ "$IS_TESTFLIGHT" = "1" ]; then
   ok "TestFlight 安装的构建由系统重签，不嵌入描述文件（预期）"
 elif [ "$STAGE" = "archive" ]; then
   PROFILE_STATUS="absent-archive"
-  warn "Archive 未嵌入描述文件；导出 pkg 时会使用商店分发描述文件"
+  printf '  提示：Archive 未嵌入描述文件；导出 pkg 时会使用商店分发描述文件\n'
 elif is_true "$REQUIRE_PROFILE"; then
   die "应用包没有 embedded.provisionprofile；App Store 分发必须包含商店描述文件"
 else
